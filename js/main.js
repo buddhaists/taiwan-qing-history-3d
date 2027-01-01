@@ -14,13 +14,15 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;',
 let cur = 0, panel = null, npc = null, toastT, beat = 0, fxT, momT;
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); };
 
-const world = new World($('#gl'), $('#labels'), {
+// 裝置不支援 WebGL 2 或硬體加速關閉時，顯示說明而不是停在「準備中」
+const fail = e => { console.error(e); $('#load i').parentElement.hidden = true; $('#load p').textContent = '3D 場景無法啟動。請確認瀏覽器支援 WebGL 2，並開啟硬體加速後重新整理。'; };
+const world = (() => { try { return new World($('#gl'), $('#labels'), {
   zone: id => openZone(id), npc: id => openNpc(id), spot: s => { world.view(s.id === 'cepo' ? 'mountain' : 'intro', s.id === 'cepo' ? [60,35,120,31,-18,119] : [-10,38,130,s.x,0,s.z]); showSpot(s); },
   year: y => { $('#yOut').textContent = y; $('#year').value = y; document.querySelectorAll('.era button').forEach(b => b.setAttribute('aria-pressed', String((y >= 1860) === (b.dataset.e === '2')))); if (panel === 'dash') panels.onYear?.(y); if (panel === 'port') portYear(y); if (beat && world.year >= beat) { beat = 0; moment(); } },
   story: id => playStory(id), ground: (x, z, far) => { if (nar.playing || npc || world.year < 1859.5) return; if (Math.hypot(x-92, z+213) < 16 && (far || x < 89)) return playStory('formosa'); if (far && z < -66 && z > -205 && x > -25 && x < 125 && world.terrain.sample(x, z) > 9) playStory('mountain'); },
   water: id => water.enter(id), hotspot: i => labUI().hotspot(i), port: id => harbor.zoom(id), ship: (i, out) => harbor.ship(i, out),
   layer: l => { const e = $('#legend'); e.hidden = !l; e.dataset.l = l || ''; if (l) { const d = LAYERS[l]; e.innerHTML = `<b>${d.name}<button aria-label="關閉圖層">✕</button></b>`+d.legend.map(([c,t]) => { const k = ['industry','shift'].includes(l) ? CHAINS.findIndex(q => t.startsWith(q.n)) : -1; return k < 0 ? `<div><i style="background:${c}"></i>${t}</div>` : `<button class="crop" data-crop="${k}" aria-pressed="${!!world.terrain.U.uOn.value.getComponent(k)}"><i style="background:${c}"></i>${t}</button>`; }).join(''); e.querySelectorAll('[data-crop]').forEach(q => q.onclick = () => crop(+q.dataset.crop)); e.querySelector('b button').onclick = () => world.setLayer(null); } document.querySelectorAll('.lay button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === (l || '')))); }
-});
+}); } catch (e) { fail(e); throw e; } })();
 
 const nar = new Narrator({
   chapter: i => { cur = i; renderCard(CHAPTERS[i]); audio.bed(CHAPTERS[i].aud); store.visit(CHAPTERS[i].id); if (panel === 'chapters') renderPanel(); },
@@ -129,7 +131,7 @@ const offline = async () => {
 (async () => {
   await offline();
   try { await world.build((p, t) => { $('#load i').style.width = p*100+'%'; $('#load p').textContent = t; }); }
-  catch (e) { console.error(e); $('#load p').textContent = '3D 場景無法啟動。請確認瀏覽器支援 WebGL 2，並開啟硬體加速後重新整理。'; return; }
+  catch (e) { fail(e); return; }
   document.body.classList.remove('booting'); $('#load').hidden = true; $('#go').hidden = false; inset();
   const go = tour => { $('#start').classList.add('out'); setTimeout(() => $('#start').hidden = true, 700); sound(true); if (tour) nar.load(0, true, true); else { nar.load(0); $('#card').hidden = mobile(); inset(); world.overview(2); toast('點選地圖上的編號，前往各處地景'); } }; $('#goTour').onclick = () => go(true); $('#goFree').onclick = () => go(false);
 })();
