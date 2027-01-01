@@ -82,12 +82,46 @@ export function temple(k, name = '天后宮') {
 }
 export function hut(k, w = 4.2, d = 3.2) { house(k, { w, d, h: 2, rise: 1.35, wall: 'plaster', wc: '#b39a70', roof: 'thatch', lift: 0, over: .55, base: .1 }); }
 // 平埔族干欄式與山區竹木屋
-export function stiltHouse(k) {
-  for (const x of [-2,0,2]) for (const z of [-1.3,1.3]) k.cyl('wood', COL.wood, .14, .16, 1.1, x, 0, z, 7);
-  k.box('wood', COL.woodL, 5.4, .16, 3.9, 0, 1.1, .2); k.box('thatch', '#a98e58', 4.6, 1.7, 2.8, 0, 1.26, -.1); k.box('wood', '#2a1c12', .95, 1.45, .1, 0, 1.26, 1.33);
-  k.add('thatch', '#9d8248', roofGeo(6.2, 4.9, 2.1, -.12), 0, 2.8, 0, 0, 0, 0, true); for (const s of [-1,1]) k.add('thatch', '#a98e58', gableGeo(3.4, 1.5), s > 0 ? 2.05 : -2.3, 2.9, -.1);
-  k.rod('thatch', '#7f6837', .2, [-3.1,4.88,0], [3.1,4.88,0]); for (let i = 0; i < 4; i++) k.box('wood', COL.wood, 1, .09, .3, 0, .22+i*.25, 3-i*.28);
+// 平埔族家屋：依《臺海使槎錄》番俗六考、《番社采風圖考》所記地區差異
+const BAM = ['#b09a5a','#a08a4c','#bba768'];
+function bambooWall(k, w, h, d, y) { // 編竹為牆
+  k.box('thatch', '#a8935a', w, h, d, 0, y, 0);
+  for (const s of [-1,1]) { for (let i = 0; i <= w/.3; i++) k.cyl('wood', BAM[i%3], .05, .05, h, -w/2+i*.3, y, s*(d/2+.03), 5); for (const t of [.3,.75]) k.rod('wood', '#8f7843', .04, [-w/2,y+h*t,s*(d/2+.09)], [w/2,y+h*t,s*(d/2+.09)], 5);
+    for (let i = 0; i <= d/.3; i++) k.cyl('wood', BAM[i%3], .05, .05, h, s*(w/2+.03), y, -d/2+i*.3, 5); }
 }
+// 狀如覆舟的茅屋；base 為土臺高度。門開在兩端山牆，+x 端為正門
+export function boatHouse(k, { w = 5.8, d = 3.2, h = 1.35, base = .15, rise = 3, drop = .9, over = 1.1 } = {}) {
+  if (base > .5) { const g = new THREE.CylinderGeometry(.5, .56, base, 4, 1).rotateY(PI/4); g.scale((w+1.5)*1.414, 1, (d+1.5)*1.414); g.computeVertexNormals(); k.add('stone', '#b3a382', g, 0, base/2, 0); k.box('plaster', '#a98f66', w+1.4, .06, d+1.4, 0, base-.02, 0); }
+  else k.box('plaster', COL.earth, w+.6, base, d+.6);
+  bambooWall(k, w, h, d, base); const rd = d+drop*2+over, y = base+h-rise*.44;
+  k.add('thatch', '#a98d52', roofGeo(w+1.8, rd, rise, -.4), 0, y, 0, 0, 0, 0, true); k.add('thatch', '#8f7843', roofGeo(w+1.5, rd*.55, rise*.62, -.3), 0, y+rise*.44, 0, 0, 0, 0, true);
+  for (const s of [-1,1]) k.add('thatch', '#a8935a', gableGeo(d, rise*.5, .2), s > 0 ? w/2-.15 : -w/2-.05, base+h-.05, 0);
+  k.rod('thatch', '#7f6837', .17, [-w/2-.7,y+rise-.13,0], [w/2+.7,y+rise-.13,0], 8); for (let i = -2; i <= 2; i++) { k.rod('wood', '#8f7843', .045, [i*w*.19,y+rise+.1,-.35], [i*w*.19,y+rise-.45,.55], 5); }
+  for (const s of [-1,1]) { k.box('wood', '#21160e', .12, 1.35, .95, s*(w/2+.06), base, 0); for (const q of [-1,1]) k.box('wood', s > 0 ? '#a33a2c' : COL.wood, .14, 1.45, .1, s*(w/2+.08), base, q*.52); k.box('wood', s > 0 ? '#a33a2c' : COL.wood, .14, .1, 1.14, s*(w/2+.08), base+1.4, 0); } // 門旁施彩
+  if (base > .5) for (const s of [-1,1]) { const x0 = s*(w/2+.75), x1 = s*(w/2+1.6); for (const q of [-.32,.32]) k.rod('wood', COL.woodL, .05, [x0,base+.1,q], [x1,0,q], 5); for (let i = 1; i < 5; i++) { const t = i/5; k.rod('wood', COL.woodL, .04, [x1+(x0-x1)*t,base*t,-.34], [x1+(x0-x1)*t,base*t,.34], 5); } } // 架梯入室
+}
+// 貓霧捒諸社：鑿山為壁，前面以木為屏，低矮，須俯首出入
+export function slopeHouse(k) {
+  const g = new THREE.SphereGeometry(1, 22, 10, 0, PI*2, 0, PI/2); g.scale(4.3,2.5,3.1); g.computeVertexNormals(); k.add('plaster', '#8d8a50', g, 0, 0, -2.5); for (let i = 0; i < 26; i++) { const a = R(6.28), r = R(.95,.35); k.add('cloth', '#7c9146', new THREE.ConeGeometry(.07,.5,3), Math.cos(a)*r*4.1, 2.5*Math.sqrt(1-r*r)+.15, -2.5+Math.min(Math.sin(a)*r*2.9, .4)); }
+  for (const s of [-1,1]) k.box('plaster', '#94794f', .5, 1.5, 2.6, s*2.35, 0, -.35); for (let i = 0; i < 15; i++) if (Math.abs(i-7) > 1) k.box('wood', i%2 ? COL.woodL : '#8a6540', .3, 1.5, .1, -2.1+i*.3, 0, .95);
+  k.box('wood', '#21160e', .95, 1.2, .08, 0, 0, .88); k.box('wood', COL.woodL, 1.1, .3, .12, 0, 1.2, .95); k.box('wood', COL.wood, 4.7, .14, .2, 0, 1.5, .95);
+  k.box('thatch', '#a08650', 5.7, .24, 3.1, 0, 1.72, .55, 0, .36); k.box('thatch', '#8f7843', 5.7, .24, 1.6, 0, 1.93, -1.45, 0, -.3); k.rod('thatch', '#7f6837', .17, [-2.85,2.42,-.86], [2.85,2.42,-.86], 8); // 屋頂前長後短
+}
+export function granary(k) { // 禾間：架高離地，竹牆茅頂，稻穗連稈倒懸
+  for (const x of [-1.1,1.1]) for (const z of [-.75,.75]) k.cyl('wood', COL.wood, .1, .12, 2.5, x, 0, z, 7); k.box('wood', COL.woodL, 2.6, .12, 1.9, 0, .8, 0);
+  for (let i = 0; i < 9; i++) k.cyl('wood', BAM[i%3], .05, .05, 1.5, -1.1+i*.275, .9, -.78, 5); for (const s of [-1,1]) for (let i = 0; i < 6; i++) k.cyl('wood', BAM[i%3], .05, .05, 1.5, s*1.13, .9, -.72+i*.28, 5); for (let i = 0; i < 4; i++) k.cyl('wood', BAM[i%3], .05, .05, .5, -1.1+i*.73, .9, .78, 5);
+  k.rod('wood', COL.woodL, .05, [-1.15,2.3,.45], [1.15,2.3,.45], 5); k.rod('wood', COL.woodL, .05, [-1.15,2.3,-.1], [1.15,2.3,-.1], 5); for (const z of [.45,-.1]) for (let i = 0; i < 7; i++) { k.cyl('thatch', '#c3a552', .04, .09, .5, -.95+i*.32, 1.78, z, 6); k.cyl('cloth', '#d3a63c', .1, .04, .3, -.95+i*.32, 1.5, z, 6); }
+  k.add('thatch', '#9d8248', roofGeo(3.5, 2.9, 1.3, -.15), 0, 2.2, 0, 0, 0, 0, true); for (let i = 0; i < 3; i++) k.box('wood', COL.woodL, .6, .06, .1, 0, .2+i*.24, 1.35-i*.14);
+}
+export function earthHouse(k, { w = 5.6, d = 3.6, h = 2.15 } = {}) { // 十九世紀：漢式土磚牆、茅草頂
+  k.box('stone', '#a29b8b', w+.4, .25, d+.4); k.box('plaster', '#b8966a', w, h, d, 0, .25, 0); for (let r = 1; r < 7; r++) k.box('plaster', '#a17f56', w+.02, .025, d+.02, 0, .25+r*h/7, 0);
+  k.box('wood', '#2a1c12', 1.05, 1.75, .06, 0, .25, d/2+.01); for (const s of [-1,1]) { k.box('wood', COL.wood, .1, 1.85, .1, s*.57, .25, d/2+.03); k.box('wood', COL.woodD, .75, .6, .05, s*w*.32, 1.15, d/2+.02); for (let i = -1; i <= 1; i++) k.cyl('wood', BAM[1], .03, .03, .6, s*w*.32+i*.2, 1.15, d/2+.06, 5); k.add('plaster', '#b8966a', gableGeo(d, 1.3), s > 0 ? w/2-.25 : -w/2, h+.25, 0); } k.box('wood', COL.wood, 1.3, .1, .12, 0, 2.08, d/2+.03);
+  k.add('thatch', '#a58a52', roofGeo(w+1, d+1.5, 1.75, 0), 0, h+.02, 0, 0, 0, 0, true); k.rod('thatch', '#7f6837', .15, [-w/2-.5,h+1.72,0], [w/2+.5,h+1.72,0], 8);
+}
+export function palisade(k, pts, h = 1.5) { // 編竹為柵
+  for (let i = 0; i < pts.length-1; i++) { const [a, b] = [pts[i], pts[i+1]], L = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.round(L/.24); for (let j = 0; j <= n; j++) { const t = j/n; k.cyl('wood', BAM[j%3], .045, .055, h*(j%2 ? 1 : .92), a[0]+(b[0]-a[0])*t, 0, a[1]+(b[1]-a[1])*t, 5); } for (const y of [h*.3,h*.72]) k.rod('wood', '#8f7843', .045, [a[0],y,a[1]], [b[0],y,b[1]], 5); }
+}
+export function taro(k, x, z, w, d) { for (let a = 0; a < w; a += .85) for (let b = 0; b < d; b += .85) { const px = x+a+R(.12,-.12), pz = z+b+R(.12,-.12); k.sph('plaster', COL.earth, .3, px, 0, pz, 1, .4, 1); for (let i = 0; i < 4; i++) { const q = i*1.57+R(.6), c = Math.cos(q)*.26, s = Math.sin(q)*.26; k.rod('leaf', '#6f8f4a', .018, [px,.05,pz], [px+c,.5,pz+s], 4); k.sph('leaf', i%2 ? '#4f8043' : '#5f9150', .17, px+c*1.25, .52, pz+s*1.25, 1, .2, 1.25); } } }
 export function bambooHouse(k) {
   k.box('stone', '#77746c', 5.6, .3, 4); for (let i = 0; i < 15; i++) { k.cyl('wood', i%2 ? '#a08a52' : '#8f7843', .15, .15, 1.9, -2.3+i*.33, .3, 1.5, 6); k.cyl('wood', '#927b46', .15, .15, 1.9, -2.3+i*.33, .3, -1.5, 6); } for (const s of [-1,1]) k.box('wood', '#8a7340', .2, 2.4, 3, s*2.4, .3, 0);
   k.box('wood', '#1f150d', .9, 1.6, .2, 0, .3, 1.58); k.add('thatch', '#6f6142', roofGeo(6.2, 4.6, 1.5, 0), 0, 2.15, 0, 0, 0, 0, true); for (const s of [-1,0,1]) k.rod('wood', '#8f7843', .07, [s*2.6,2.2,2.35], [s*2.6,3.75,0]);
@@ -143,6 +177,8 @@ export function stele(text, { h = 2.2, w = .9, turtle = false } = {}) {
 export function tree(k, x, z, s = 1, kind = 'broad', y = 0) {
   k.at(x, y, z, R(6), q => {
     if (kind === 'palm') { for (let i = 0; i < 6; i++) q.cyl('wood', '#8d7a5c', .13-.01*i, .15-.01*i, .85, Math.sin(i*.25)*.3, i*.8, 0, 7); for (let i = 0; i < 9; i++) { const a = i/9*PI*2, b = [Math.cos(a), Math.sin(a)]; for (let j = 0; j < 4; j++) { const g = new THREE.BoxGeometry(.75, .04, .42-.08*j); q.add('leaf', j%2 ? '#587f3c' : '#4a7034', g, .3+b[0]*(.3+j*.62), 4.95+.25-j*j*.16, b[1]*(.3+j*.62), 0, -a, -.05-j*.22); } } return; }
+    if (kind === 'areca') { for (let i = 0; i < 9; i++) { q.cyl('wood', i%2 ? '#93907c' : '#a5a28c', .085, .095, .62, Math.sin(i*.16)*.16, i*.62, 0, 7); } q.cyl('leaf', '#6f9a4a', .1, .11, .7, .16, 5.55, 0, 8); for (let i = 0; i < 7; i++) { const a = i/7*PI*2; for (let j = 0; j < 4; j++) q.add('leaf', j%2 ? '#4f7f3a' : '#5d8f44', new THREE.BoxGeometry(.5, .03, .46-.09*j), .16+Math.cos(a)*(.25+j*.42), 6.3+.18*j-j*j*.13, Math.sin(a)*(.25+j*.42), 0, -a, .25-j*.3); } for (let i = 0; i < 9; i++) q.sph('cloth', i%3 ? '#7f9a3e' : '#d08a35', .065, .16+Math.cos(i*.7)*.2, 5.42-(i%3)*.12, Math.sin(i*.7)*.2); return; } // 檳榔
+    if (kind === 'coral') { q.cyl('wood', '#8d8370', .17, .28, 1.9, 0, 0, 0, 9); for (let i = 0; i < 6; i++) { const a = i*1.05, x = Math.cos(a), z = Math.sin(a), y = 1.5+i*.1; q.rod('wood', '#8d8370', .085, [0,y,0], [x*.95,y+1.15,z*.95], 6); for (const s of [-.45,.45]) { const c = Math.cos(a+s), e = Math.sin(a+s); q.rod('wood', '#9a907c', .045, [x*.95,y+1.15,z*.95], [x*.95+c*.6,y+1.95,z*.95+e*.6], 5); for (let j = 0; j < 5; j++) q.add('cloth', j%2 ? '#c8321f' : '#e04a2c', new THREE.ConeGeometry(.07,.36,5), x*.95+c*.6+Math.cos(j*1.26)*.13, y+2.03+j%2*.1, z*.95+e*.6+Math.sin(j*1.26)*.13, Math.sin(j*1.26)*.9, 0, -Math.cos(j*1.26)*.9); } } return; } // 刺桐：花開時葉落盡，族人以此計歲
     if (kind === 'bamboo') { for (let i = 0; i < 13; i++) { const a = R(6.28), r = R(.8), l = R(5.6,3.8), lx = Math.cos(a)*1.2, lz = Math.sin(a)*1.2, bx = Math.cos(a)*r, bz = Math.sin(a)*r; q.rod('wood', i%3 ? '#8b9a4c' : '#a8a456', .06, [bx,0,bz], [bx+lx*.5,l*.7,bz+lz*.5], 5); q.rod('wood', '#8b9a4c', .04, [bx+lx*.5,l*.7,bz+lz*.5], [bx+lx*1.15,l,bz+lz*1.15], 4); for (let j = 0; j < 3; j++) q.sph('leaf', j%2 ? '#7c9a48' : '#64863c', .55, bx+lx*(.5+j*.3)+R(.3,-.3), l*(.68+j*.14), bz+lz*(.5+j*.3)+R(.3,-.3), 1.1, .5, 1.1); } return; }
     if (kind === 'pine') { q.cyl('wood', '#5d4632', .12, .2, 2, 0, 0, 0, 7); for (let i = 0; i < 4; i++) q.add('leaf', i%2 ? '#2f5638' : '#386342', new THREE.ConeGeometry(1.35-i*.27, 1.5, 9), 0, 1.9+i*.85, 0); return; }
     const big = kind === 'camphor' || kind === 'banyan', H = big ? 3 : 1.7;

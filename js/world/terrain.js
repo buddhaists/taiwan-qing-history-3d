@@ -68,6 +68,8 @@ export function rawHeight(x, z) {
   for (const q of HILLS) m += q[2]*Math.exp(-(((x-q[0])**2+(z-q[1])**2)/(q[3]*q[3])));
   const basin = 1-ss(20, 42, Math.hypot((x-78)*.9, z+194)); // 臺北盆地
   m *= 1-basin*.93;
+  m *= 1-.9*(1-ss(21, 33, Math.hypot(x-6, (z+56)*1.05))); // 埔里盆地：四面環山的平坦盆底
+  { const r = Math.hypot(x-6, z+56); m += 13*Math.exp(-(((r-28)/5)**2))*ss(7, -6, x); } // 盆地西緣山丘，隔開平原
   m *= ss(-2, 16, d);
   const amp = ss(1.5, 12, m);
   h += m*(.62+.62*ridged(x*.035+4, z*.035)) * mix(.75, 1, amp) + amp*(fbm(x*.14, z*.14, 3)-.45)*5;
@@ -93,6 +95,7 @@ export function isEast(x, z) { if (z < -128 || z > 205) return false; const r = 
 export function settleYear(x, z, h) {
   if (h > 13) return 2100;
   const E = isEast(x, z); let y = 2100; for (const s of SETTLE) if (!E || s[2] >= 1856) y = Math.min(y, s[2]+Math.hypot(x-s[0], z-s[1])*(s[2] > 1790 ? .9 : 1.05));
+  if (Math.hypot(x-6, z+56) < 27) y = Math.max(y, 1862); // 埔里盆地：1870 年代開禁前，漢庄不成規模
   return y + (fbm(x*.07, z*.07, 2)-.4)*26 + Math.max(0, h-4)*7;
 }
 

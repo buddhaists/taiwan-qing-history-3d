@@ -1,9 +1,11 @@
 // 人物：清代服飾的簡化造型與動作
 import * as THREE from 'three';
 import { Kit } from './kit.js';
+import { ATTIRE, pingpuFigure } from './attire.js';
 const SKIN = '#c99571', HAIR = '#1b1614', PI = Math.PI;
 
 export function figure(l = {}) {
+  if (l.attire) return pingpuFigure(ATTIRE[l.attire]); // 平埔族群：依地點與年代考據的服飾
   const G = new THREE.Group(), k = new Kit(), robe = l.robe || '#55697a', west = l.western, skin = west ? '#dcb394' : SKIN;
   const long = !l.short;
   // 軀幹與衣襬
@@ -45,7 +47,7 @@ export function pole(G, c = '#bda572') { const k = new Kit(); k.rod('wood', '#9a
 export function animate(G, t, mode = 'idle') {
   const { arms, legs, head, ph, hold } = G.userData, s = Math.sin(t*6+ph);
   if (mode === 'walk') { legs[0].rotation.x = s*.6; legs[1].rotation.x = -s*.6; arms[0].rotation.x = -s*.45; arms[1].rotation.x = G.userData.pole ? -2.5 : s*.45; }
-  else if (mode === 'work') { const w = Math.sin(t*3+ph); arms[0].rotation.x = arms[1].rotation.x = -1.15+w*.5; G.children[0].rotation.x = .12+w*.06; head.rotation.x = .25; }
+  else if (mode === 'work') { const w = Math.sin(t*3+ph); arms[0].rotation.x = arms[1].rotation.x = -1.15+w*.5; const b = .12+w*.06; G.children[0].rotation.x = b; head.rotation.x = .25; head.position.set(0, 1.56*Math.cos(b), 1.56*Math.sin(b)); for (const a of arms) { a.position.y = 1.38*Math.cos(b); a.position.z = 1.38*Math.sin(b); } } // 頭與手臂隨上身前傾
   else if (mode === 'sit') { legs[0].rotation.x = legs[1].rotation.x = -1.45; const w = Math.sin(t*5+ph); arms[0].rotation.x = -.95+w*.18; arms[1].rotation.x = -.95-w*.18; head.rotation.x = .3; }
   else if (mode === 'raise') { arms[1].rotation.x = -2.5+Math.sin(t*4+ph)*.35; arms[0].rotation.x = -.5; }
   else { const w = Math.sin(t*1.5+ph); arms[0].rotation.x = hold ? -.9 : w*.06; arms[1].rotation.x = hold ? -.9 : -w*.06; arms[1].rotation.z = .1; arms[0].rotation.z = -.1; head.rotation.y = Math.sin(t*.6+ph)*.28; if (G.userData.talk) arms[1].rotation.x = -.9+Math.sin(t*4)*.3; }
