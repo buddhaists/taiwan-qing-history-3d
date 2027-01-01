@@ -1,0 +1,102 @@
+import { CHAPTERS, PARTS, EVENTS } from './data/chapters.js';
+import { NPCS } from './data/npcs.js';
+import { World, LAYERS } from './world/scene.js';
+import { audio } from './audio.js';
+import { Narrator, voices, speak, hush } from './narrator.js';
+import { panels, store, wireCharts } from './ui/panels.js';
+
+const $ = s => document.querySelector(s), mobile = () => innerWidth <= 820;
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+let cur = 0, panel = null, npc = null, toastT;
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); };
+
+const world = new World($('#gl'), $('#labels'), {
+  zone: id => openZone(id), npc: id => openNpc(id), spot: s => { world.view(s.id === 'cepo' ? 'mountain' : 'intro', s.id === 'cepo' ? [60,35,120,31,-18,119] : [-10,38,130,s.x,0,s.z]); showSpot(s); },
+  year: y => { $('#yOut').textContent = y; $('#year').value = y; document.querySelectorAll('.era button').forEach(b => b.setAttribute('aria-pressed', String((y >= 1860) === (b.dataset.e === '2')))); if (panel === 'dash') panels.onYear?.(y); },
+  layer: l => { const e = $('#legend'); e.hidden = !l; if (l) { const d = LAYERS[l]; e.innerHTML = `<b>${d.name}<button aria-label="關閉圖層">✕</button></b>`+d.legend.map(([c,t]) => `<div><i style="background:${c}"></i>${t}</div>`).join(''); e.querySelector('button').onclick = () => world.setLayer(null); } document.querySelectorAll('.lay button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === (l || '')))); }
+});
+
+const nar = new Narrator({
+  chapter: i => { cur = i; renderCard(CHAPTERS[i]); audio.bed(CHAPTERS[i].aud); store.visit(CHAPTERS[i].id); if (panel === 'chapters') renderPanel(); },
+  segment: (i, k, s) => { const c = CHAPTERS[i]; if (!npc) world.view(c.id, s.v, k ? 3.4 : 3); if (k === 0) { world.setLayer(s.layer ?? null); world.tweenYear(c.year); } else if (s.layer !== undefined) world.setLayer(s.layer); if (s.yearTo) world.tweenYear(s.yearTo, 7); },
+  subtitle: t => { $('#sub').textContent = t; $('#sub').hidden = false; },
+  sync: (n, p) => { $('#pPlay').classList.toggle('on', n.playing); $('#pPlay').setAttribute('aria-label', n.playing ? '暫停導覽' : '播放導覽'); $('#pName').textContent = n.c.title; $('#pProg').style.width = p*100+'%'; if (!n.playing) $('#sub').hidden = true; },
+  ended: tour => { if (tour) { toast('導覽完成！接著挑戰「探究」與「檢測」'); openPanel('inquiry'); } }
+});
+
+// --- 地景卡 ---
+function renderCard(c) {
+  const e = $('#card'), people = NPCS.filter(n => n.zone === c.id); e.hidden = false; e.scrollTop = 0; e.classList.toggle('min', mobile());
+  e.innerHTML = `<div class="hd"><div><span class="part ${c.part}">${PARTS[c.part]}</span><h2>${c.title}</h2></div><div style="display:flex"><button class="ic" data-min aria-label="收合或展開說明">${mobile() ? '▾' : '▴'}</button><button class="ic" data-x aria-label="關閉說明">✕</button></div></div>
+  <p class="lead">${c.lead}</p><ul class="pts">${c.points.map(p => `<li>${p}</li>`).join('')}</ul>
+  ${people.length ? `<div class="ppl">${people.map(n => `<button data-n="${n.id}" class="${store.cards.has(n.id) ? 'done' : ''}">和${n.role}對話</button>`).join('')}</div>` : ''}
+  ${c.terms ? `<details><summary>歷史名詞</summary><dl>${c.terms.map(([a,b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></details>` : ''}
+  <details open><summary><span class="tag 探究">探究</span>動手找答案</summary><p>${c.inquire}</p></details><details><summary><span class="tag 思辨">思辨</span>想一想</summary><p>${c.think}</p></details>
+  <div class="btns"><button class="btn" data-play>聽本章解說</button></div>`;
+  e.querySelector('[data-x]').onclick = () => { e.hidden = true; inset(); }; e.querySelector('[data-min]').onclick = ev => { const m = e.classList.toggle('min'); if (!mobile()) { [...e.children].slice(1).forEach(x => x.hidden = m); } ev.target.textContent = m ? '▾' : '▴'; };
+  e.querySelector('[data-play]').onclick = () => nar.load(CHAPTERS.indexOf(c), true, false); e.querySelectorAll('[data-n]').forEach(b => b.onclick = () => openNpc(b.dataset.n)); inset();
+}
+function showSpot(s) { const e = $('#card'); e.hidden = false; e.classList.remove('min'); e.innerHTML = `<div class="hd"><div><span class="part">地點標記・${s.year} 年</span><h2>${s.title}</h2></div><button class="ic" aria-label="關閉">✕</button></div><p class="lead" style="margin-bottom:0">${s.text}</p>`; e.querySelector('button').onclick = () => { e.hidden = true; inset(); }; inset(); }
+function openZone(id, play = false) {
+  closeNpc(); const i = CHAPTERS.findIndex(c => c.id === id), c = CHAPTERS[i], was = nar.playing && nar.tour; nar.playing = false; nar.load(i, play || was, was); if (play || was) return;
+  world.view(id, c.segs[0].v); if (c.overview) world.tweenYear(c.year); else { const lo = c.from || 1684, hi = id === 'fucheng' ? 1822 : 1895; if (world.year < lo || world.year > hi) { world.tweenYear(c.year); toast(`時間移動到西元 ${c.year} 年`); } } if (mobile()) closePanel();
+}
+function inset() { const d = panel && !mobile(), k = !$('#card').hidden && !mobile(); world.setInset(((d ? 552 : 75)-(k ? 356 : 0))/2, mobile() ? (panel || npc ? innerHeight*.3 : 60) : npc ? 90 : 28); }
+
+// --- 面板 ---
+const TITLE = { chapters:'章節與學習進度', layers:'地圖圖層', dash:'農商貿易儀表板', society:'族群與社會結構', inquiry:'探究活動', quiz:'隨堂檢測' };
+function openPanel(p) { if (panel === p) return closePanel(); panel = p; $('#drawer').hidden = false; $('#dTitle').textContent = TITLE[p]; document.querySelectorAll('#rail button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p))); renderPanel(); $('#dBody').scrollTop = 0; inset(); }
+function closePanel() { panel = null; $('#drawer').hidden = true; document.querySelectorAll('#rail button').forEach(b => b.setAttribute('aria-pressed', 'false')); inset(); }
+function renderPanel() {
+  const b = $('#dBody'); if (panel === 'chapters') {
+    b.innerHTML = `<div class="stat"><div><strong>${store.visited.size}／${CHAPTERS.length}</strong><span>已造訪章節</span></div><div><strong>${store.cards.size}／${NPCS.length}</strong><span>已收集史料卡</span></div></div>`+Object.entries({ econ:PARTS.econ, soc:PARTS.soc, frame:PARTS.frame }).map(([k,t]) => `<h3>${t}</h3><ol class="list">${CHAPTERS.map((c, i) => c.part === k ? `<li class="${k}"><button data-i="${i}" aria-current="${i === cur}"><b>${i}</b>${c.title}<em class="${store.visited.has(c.id) ? 'v' : ''}">${store.visited.has(c.id) ? '✓ 已造訪' : c.year+' 年'}</em></button></li>` : '').join('')}</ol>`).join('')+`<h3>導覽語音</h3><select id="voice" style="width:100%;padding:8px;border:1.5px solid var(--line)"></select><p class="note" id="vn"></p>`;
+    b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => openZone(CHAPTERS[x.dataset.i].id)); fillVoices();
+  } else if (panel === 'layers') {
+    b.innerHTML = `<p class="note" style="margin-bottom:12px">圖層會疊加在 3D 地形上。搭配下方時間軸可觀察變化。</p><div class="lay"><button data-l="" aria-pressed="${!world.layer}"><b>原始地景</b><span>不顯示主題圖層。</span></button>${Object.entries(LAYERS).map(([k,l]) => `<button data-l="${k}" aria-pressed="${world.layer === k}"><b>${l.name}</b><span>${l.desc}</span></button>`).join('')}</div>`;
+    b.querySelectorAll('[data-l]').forEach(x => x.onclick = () => showLayer(x.dataset.l || null));
+  } else { panels[panel](b, { world, showLayer, openZone, toast, audio }); wireCharts(b); }
+}
+const LY = { settle:1820, canal:1840, industry:1880, trade:1800, migration:1870, revolt:1870 };
+function showLayer(l) { world.setLayer(l); if (!l) return; if (mobile()) $('#card').hidden = true; world.overview(2, l === 'trade'); if (['canal','industry','trade','revolt'].includes(l) ? world.year < LY[l] : l === 'settle') world.tweenYear(LY[l], 4); if (mobile()) closePanel(); }
+function fillVoices() { const s = $('#voice'); if (!s) return; const v = voices(); s.innerHTML = v.length ? v.map((x, i) => `<option value="${esc(x.name)}" ${x.name === nar.vname || (!nar.vname && !i) ? 'selected' : ''}>${esc(x.name)}（${x.lang}）</option>`).join('') : '<option>未找到中文語音</option>'; s.onchange = () => nar.setVoice(s.value); $('#vn').textContent = v.some(x => /tw|hant/i.test(x.lang)) ? '已優先選用臺灣語音（zh-TW）。' : v.length ? '此裝置沒有 zh-TW 語音，改用其他中文語音。可在系統設定安裝臺灣中文語音。' : '此裝置沒有中文語音，導覽會以字幕自動播放。可在系統設定安裝臺灣中文語音。'; }
+speechSynthesis?.addEventListener?.('voiceschanged', fillVoices);
+
+// --- 人物對話 ---
+function openNpc(id) {
+  const n = NPCS.find(x => x.id === id), z = CHAPTERS.find(c => c.id === n.zone); if (nar.playing) nar.pause(); npc = id; if (CHAPTERS[cur].id !== z.id) { nar.tour = false; nar.load(CHAPTERS.indexOf(z)); } if (world.year < (z.from || 0)) world.tweenYear(z.year, 1.2); if (mobile()) closePanel(); world.viewNpc(id); audio.bed(z.aud); inset(); dialog(n, 'talk');
+}
+function dialog(n, tab, say = n.hello) {
+  const e = $('#dialog'); e.hidden = false; e.innerHTML = `<div class="hd"><h2>${n.name}<small>${n.role}</small></h2><div style="display:flex"><button class="ic" data-v aria-label="朗讀這段話" title="朗讀"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6"/></svg></button><button class="ic" data-x aria-label="結束對話">✕</button></div></div>
+  <div class="tabs" role="tablist">${[['talk','情境對話'],['card','史料卡'],['quiz','問答']].map(([k,t]) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}">${t}</button>`).join('')}</div><div class="bd"></div>`;
+  const b = e.querySelector('.bd'); let text = say;
+  if (tab === 'talk') { b.innerHTML = `<p class="say">「${say}」</p><div class="asks">${n.asks.map((a, i) => `<button data-a="${i}" class="${store.asked.has(n.id+i) ? 'rd' : ''}">${a[0]}</button>`).join('')}</div><p class="note" style="margin-top:10px">對話為依課本內容編寫的情境模擬，並非史料原文。</p>`; b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { store.asked.add(n.id+x.dataset.a); hush(); dialog(n, 'talk', n.asks[x.dataset.a][1]); }); }
+  if (tab === 'card') { text = n.card.text; const fresh = !store.cards.has(n.id); store.card(n.id); if (fresh) { audio.ding(true); toast(`收集史料卡：${n.card.title}（${store.cards.size}／${NPCS.length}）`); } b.innerHTML = `<h3 style="font-size:18px;margin-bottom:6px">${n.card.title}</h3><p>${n.card.text}</p><p class="note" style="margin-top:8px">資料來源：${n.card.src}</p>`; }
+  if (tab === 'quiz') { const q = n.quiz; text = q.q; b.innerHTML = `<div class="q"><p class="ask">${q.q}</p><div class="opts">${q.o.map((o, i) => `<button data-o="${i}">${'ABCD'[i]}．${o}</button>`).join('')}</div><div class="ex"></div></div>`; b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { const ok = +x.dataset.o === q.a; audio.ding(ok); b.querySelectorAll('[data-o]').forEach((y, i) => { y.disabled = true; if (i === q.a) y.className = 'ok'; else if (y === x) y.className = 'no'; }); b.querySelector('.ex').innerHTML = `<p class="exp"><b>${ok ? '答對了。' : '再想想。'}</b>${q.e}</p>`; }); }
+  e.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { hush(); dialog(n, x.dataset.t); }); e.querySelector('[data-x]').onclick = closeNpc; e.querySelector('[data-v]').onclick = () => { audio.duck(true); speak(text, { rate: nar.rate, voice: voices().find(v => v.name === nar.vname), done: () => audio.duck(false) }); };
+}
+function closeNpc() { if (!npc) return; hush(); audio.duck(false); npc = null; $('#dialog').hidden = true; world.viewNpc(null); renderCard(CHAPTERS[cur]); }
+
+// --- 操作說明 ---
+function help() { closePanel(); panel = 'help'; $('#drawer').hidden = false; $('#dTitle').textContent = '操作說明'; $('#dBody').innerHTML = `<table><tr><th>操作</th><th>滑鼠／鍵盤</th><th>觸控</th></tr><tr><td>旋轉視角</td><td>左鍵拖曳</td><td>單指拖曳</td></tr><tr><td>縮放</td><td>滾輪</td><td>雙指開合</td></tr><tr><td>平移</td><td>右鍵拖曳</td><td>雙指拖曳</td></tr><tr><td>回到全景</td><td>「全景」或 H 鍵</td><td>右上角全景圖示</td></tr><tr><td>播放／暫停</td><td>空白鍵</td><td>黃色播放鍵</td></tr><tr><td>切換章節</td><td>← →</td><td>播放列前後鍵</td></tr></table><h3>怎麼學</h3><ol style="padding-left:20px;margin:0"><li>按播放鍵聽導覽，或點地圖上的編號自由探索。</li><li>靠近地景後，點選頭上有黃色標籤的人物，收集史料卡。</li><li>拖曳時間軸，觀察開港前後地景的變化。</li><li>用圖層和儀表板找證據，再完成探究寫作與檢測。</li></ol><h3>關於內容</h3><p class="note">地形垂直高度經過誇飾，地景位置與建築為教學示意，不代表精確測繪。建築與服飾為簡化造型。文獻中的「番」帶有歧視意味，只在說明歷史名詞時使用。</p>`; inset(); }
+
+// --- 事件繫結 ---
+document.querySelectorAll('#rail button').forEach(b => b.onclick = () => openPanel(b.dataset.p)); $('#dClose').onclick = closePanel; $('#bHelp').onclick = help;
+const home = () => { closeNpc(); if (nar.playing) nar.pause(); $('#card').hidden = true; closePanel(); world.overview(); audio.bed('sea'); }; $('#bHome').onclick = home;
+const sound = async v => { try { await audio.set(v); } catch { toast('此瀏覽器無法播放環境音'); } $('#bSound').setAttribute('aria-pressed', String(audio.on)); }; $('#bSound').onclick = () => sound(!audio.on);
+$('#bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('此裝置不支援全螢幕'));
+$('#pPlay').onclick = () => { closeNpc(); if (!nar.playing && !nar.single) nar.tour = true; nar.toggle(); }; const skip = d => { closeNpc(); const p = nar.playing; nar.playing = false; nar.load(cur+d, true, nar.tour); if (!p) { nar.pause(); } }; $('#pPrev').onclick = () => skip(-1); $('#pNext').onclick = () => skip(1);
+$('#pRate').value = String(nar.rate).replace(/^0/, ''); $('#pRate').onchange = e => nar.setRate(+e.target.value);
+$('#year').oninput = e => { world.yt?.kill(); world.setYear(+e.target.value); }; document.querySelectorAll('.era button').forEach(b => b.onclick = () => { const y = b.dataset.e === '2' ? 1885 : 1800; world.tweenYear(y); toast(b.dataset.e === '2' ? '開港通商後：洋行、茶行、輪船與教會陸續出現' : '清領前期：水圳、糖廍與對渡港口興起'); });
+const ev = {}; EVENTS.forEach(([y, t, z]) => { const b = document.createElement('button'); b.style.left = (y-1684)/211*100+'%'; b.title = `${y} 年　${t}`; b.setAttribute('aria-label', b.title); b.onclick = () => { world.tweenYear(y, 1.5); toast(b.title); const p = nar.playing; if (!p) { nar.load(CHAPTERS.findIndex(c => c.id === z)); world.view(z, CHAPTERS[cur].segs[0].v); } }; $('#ticks').append(b); });
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('#start').hidden) return; if (e.key === 'Escape') { npc ? closeNpc() : closePanel(); } if (e.key === 'h' || e.key === 'H') home(); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#pPlay').click(); } if (e.key === 'ArrowRight') skip(1); if (e.key === 'ArrowLeft') skip(-1); });
+addEventListener('resize', inset); document.addEventListener('visibilitychange', () => { if (document.hidden && nar.playing) nar.pause(); });
+
+// --- 啟動 ---
+(async () => {
+  try { await world.build((p, t) => { $('#load i').style.width = p*100+'%'; $('#load p').textContent = t; }); }
+  catch (e) { console.error(e); $('#load p').textContent = '3D 場景無法啟動。請確認瀏覽器支援 WebGL 2，並開啟硬體加速後重新整理。'; return; }
+  document.body.classList.remove('booting'); $('#load').hidden = true; $('#go').hidden = false; inset();
+  const go = tour => { $('#start').classList.add('out'); setTimeout(() => $('#start').hidden = true, 700); sound(true); if (tour) nar.load(0, true, true); else { nar.load(0); $('#card').hidden = mobile(); inset(); world.overview(2); toast('點選地圖上的編號，前往各處地景'); } }; $('#goTour').onclick = () => go(true); $('#goFree').onclick = () => go(false);
+})();
+window.__app = { world, nar };
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('離線功能未啟用', e)));
