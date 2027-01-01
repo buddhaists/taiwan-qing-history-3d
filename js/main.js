@@ -114,11 +114,16 @@ addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tag
 addEventListener('resize', inset); document.addEventListener('visibilitychange', () => { if (document.hidden && nar.playing) nar.pause(); });
 
 // --- 啟動 ---
+// 離線功能：在 3D 場景啟動前先註冊並檢查新版，避免持續算圖延誤更新（最多等 4 秒）
+const offline = async () => {
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+  try { const r = await navigator.serviceWorker.register('./sw.js'); if (r.active) await Promise.race([r.update(), new Promise(q => setTimeout(q, 4000))]); } catch (e) { console.warn('離線功能未啟用', e); }
+};
 (async () => {
+  await offline();
   try { await world.build((p, t) => { $('#load i').style.width = p*100+'%'; $('#load p').textContent = t; }); }
   catch (e) { console.error(e); $('#load p').textContent = '3D 場景無法啟動。請確認瀏覽器支援 WebGL 2，並開啟硬體加速後重新整理。'; return; }
   document.body.classList.remove('booting'); $('#load').hidden = true; $('#go').hidden = false; inset();
   const go = tour => { $('#start').classList.add('out'); setTimeout(() => $('#start').hidden = true, 700); sound(true); if (tour) nar.load(0, true, true); else { nar.load(0); $('#card').hidden = mobile(); inset(); world.overview(2); toast('點選地圖上的編號，前往各處地景'); } }; $('#goTour').onclick = () => go(true); $('#goFree').onclick = () => go(false);
 })();
 window.__app = { world, nar };
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('離線功能未啟用', e)));

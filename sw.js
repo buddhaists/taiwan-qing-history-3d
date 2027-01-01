@@ -1,5 +1,5 @@
 // 離線快取：修改任何檔案後，請把 VERSION 改成新的字串，使用者才會取得新版
-const VERSION = 'qing-taiwan-v2';
+const VERSION = 'qing-taiwan-v3';
 const FILES = [
   './', './index.html', './manifest.json', './css/style.css',
   './js/main.js', './js/audio.js', './js/narrator.js', './js/ui/panels.js', './js/ui/port.js',

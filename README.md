@@ -91,7 +91,7 @@ python -m http.server 8000
 
 ### 修改內容後
 
-把 `sw.js` 第一行的 `VERSION` 改成新字串（例如 `qing-taiwan-v3`），離線快取才會整批更新。新增檔案時，也要加進 `sw.js` 的 `FILES`。
+把 `sw.js` 第一行的 `VERSION` 改成新字串（例如 `qing-taiwan-v4`），離線快取才會整批更新。新增檔案時，也要加進 `sw.js` 的 `FILES`。
 
 ## 檔案結構
 
