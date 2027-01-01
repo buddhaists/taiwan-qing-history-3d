@@ -133,7 +133,7 @@ export async function createTerrain(low, tick) {
   g.setAttribute('aB', new THREE.BufferAttribute(aB, 3));
   g.setIndex(idx); g.computeVertexNormals();
 
-  const U = { uYear: { value: 1684 }, uLayer: { value: 0 }, uMix: { value: 0 },
+  const U = { uYear: { value: 1684 }, uLayer: { value: 0 }, uOn: { value: new THREE.Vector3(1,1,1) }, uMix: { value: 0 },
     uEll: { value: [0,1,2,3].map(() => new THREE.Vector4(0,0,1,1)) }, uEllC: { value: [0,1,2,3].map(() => new THREE.Color()) } };
   const mat = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
   mat.onBeforeCompile = s => {
@@ -143,7 +143,7 @@ attribute vec4 aA; attribute vec3 aB; varying vec4 vA; varying vec3 vB; varying 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=aA; vB=aB; vP=position; vNw=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vA; varying vec3 vB; varying vec3 vP; varying vec3 vNw;
-uniform float uYear,uMix; uniform int uLayer; uniform vec4 uEll[4]; uniform vec3 uEllC[4];
+uniform vec3 uOn; uniform float uYear,uMix; uniform int uLayer; uniform vec4 uEll[4]; uniform vec3 uEllC[4];
 ${NOISE_GLSL}
 vec3 S(float r,float g,float b){return pow(vec3(r,g,b),vec3(2.2));}`)
       .replace('#include <color_fragment>', `
@@ -172,8 +172,8 @@ c*=.9+.2*n3*n2+.05;
 if(uLayer==1){ float y=1600.+vA.y*300.; vec3 t=S(.55,.13,.10);
   if(y>1683.)t=S(.78,.27,.15); if(y>1722.)t=S(.90,.46,.20); if(y>1735.)t=S(.96,.66,.30); if(y>1795.)t=S(.98,.83,.50); if(y>1820.)t=S(.95,.92,.72);
   float a=step(y,uYear)*smoothstep(.5,1.,h)*(1.-smoothstep(13.,17.,h)); c=mix(c,t,a*.8*uMix); c=mix(c,vec3(dot(c,vec3(.33)))*.8,(1.-a)*.45*uMix); }
-if(uLayer==2){ float a=max(vB.x,max(vB.y,vB.z)); c=mix(c,vec3(dot(c,vec3(.33)))*.85,(1.-a)*.5*uMix);
-  c=mix(c,S(.16,.56,.34),vB.x*.78*uMix); c=mix(c,S(.90,.50,.63),vB.y*.78*uMix); c=mix(c,S(.24,.42,.78),vB.z*.78*uMix); }
+if(uLayer==2){ vec3 vB=vB*uOn; float a=max(vB.x,max(vB.y,vB.z)); c=mix(c,vec3(dot(c,vec3(.33)))*.85,(1.-a)*.5*uMix);
+  c=mix(c,S(.16,.56,.34),vB.x*.78*uMix); c=mix(c,S(.90,.50,.63),vB.y*.78*uMix); c=mix(c,S(.42,.35,.80),vB.z*.78*uMix); }
 if(uLayer==3){ for(int i=0;i<4;i++){ vec4 e=uEll[i]; float d=length((p-e.xy)/e.zw)+(n1-.5)*.35; float a=1.-smoothstep(.93,1.,d); float rim=smoothstep(.86,.93,d)*a;
   c=mix(c,uEllC[i],(a*.55+rim*.35)*step(.3,h)*(1.-smoothstep(12.,16.,h))*uMix); } }
 diffuseColor.rgb=c;`);

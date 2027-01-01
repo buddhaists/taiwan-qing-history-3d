@@ -108,7 +108,7 @@ export function firm(k) {
     for (const x of [-3.4,-1.2,1.2,3.4]) { k.box('wood', '#2f5d58', 1, 2, .1, x, y+(f ? .5 : .1), 2.53); k.box('plaster', '#d8cfba', 1.2, .14, .16, x, y+2.6, 2.55); } }
   const g = new THREE.ConeGeometry(1, 1, 4, 1); g.rotateY(PI/4); g.scale(9.6, 2.3, 7.2); g.computeVertexNormals(); k.add('tile', '#a5583d', g, 0, 8.55, 0); for (const x of [-2.6,2.6]) k.box('brick', COL.brick2, .7, 1.7, .7, x, 8, -1);
   k.cyl('wood', '#e8e2d2', .07, .1, 7, 7.6, 0, 5, 8);
-  const s = sign('洋行', 2.6, .9, { bg: '#1f3340', fg: '#f2e4bd' }); s.position.set(0, 3.95, 4.5); return [s];
+  const s = sign('德記洋行', 3.4, .9, { bg: '#1f3340', fg: '#f2e4bd' }); s.position.set(0, 3.95, 4.5); return [s];
 }
 // 教會、學堂（牛津學堂造型以紅磚與屋脊小塔為特色）
 export function chapel(k, name, oxford) {
@@ -208,3 +208,27 @@ export function ox(color = '#5f5148') {
 }
 export function sacks(k, x, z, nx, nz, ny, c = ['#cbb98c','#bda572','#d6c8a2']) { for (let y = 0; y < ny; y++) for (let i = 0; i < nx-y*.5; i++) for (let j = 0; j < nz; j++) k.sph('cloth', c[(i+j+y)%3], .42, x+(i+y*.5)*.82+R(.06,-.06), .28+y*.46, z+j*.62, 1.1, .68, .8); }
 export function crates(k, x, z, n, c = '#b08a54') { for (let i = 0; i < n; i++) k.box('wood', c, .78, .62, .62, x+(i%3)*.86, (i/6|0)*.63, z+((i/3|0)%2)*.72, R(.08,-.08)); }
+
+// 牛車：兩輪木車，車上載貨；o.userData.step(t) 帶動牛腳與車輪
+export function oxcart(load = 'sugar') {
+  const G = new THREE.Group(), o = ox('#8a6238'), k = new Kit(); o.position.x = 2.1; G.add(o); k.box('wood', COL.woodL, 2.6, .12, 1.3, -.6, .95, 0); for (const s of [-1,1]) { k.box('wood', COL.wood, 2.6, .34, .08, -.6, 1.05, s*.62); k.rod('wood', COL.wood, .06, [.6,1,s*.5], [2.3,1.25,s*.42]); } k.rod('wood', COL.woodD, .08, [2.3,1.55,-.5], [2.3,1.55,.5]);
+  if (load === 'sugar') for (let i = 0; i < 9; i++) k.sph('cloth', ['#ded0a8','#cfbf93','#e8dcb9'][i%3], .4, -1.5+(i%4)*.62+(i > 3 ? .2 : 0), i > 7 ? 1.95 : i > 3 ? 1.65 : 1.3, (i%2-.5)*.5, 1.1, .7, .9); else for (let i = 0; i < 6; i++) k.box('wood', '#b9935c', .7, .55, .55, -1.45+(i%3)*.78, i > 2 ? 1.62 : 1.06, (i%2-.5)*.35);
+  const W = [-1,1].map(s => { const q = new Kit(); q.add('wood', COL.woodD, new THREE.TorusGeometry(.72, .09, 6, 22)); for (let i = 0; i < 4; i++) q.box('wood', COL.woodL, 1.35, .09, .07, 0, -.045, 0, 0, 0, i*PI/4); q.cyl('wood', COL.wood, .14, .14, .2, 0, -.1, 0, 10, PI/2); const g = q.build(); g.position.set(-.7,.8,s*.8); G.add(g); return g; });
+  G.add(k.build()); G.userData.step = t => { W.forEach(w => w.rotation.z = -t*1.4); o.userData.legs.forEach((l, i) => l.rotation.z = Math.sin(t*4+(i%3 ? PI : 0))*.32); }; return G;
+}
+// 碼頭吊桿：回傳可旋轉的桿臂、繩索與貨物
+export function crane() {
+  const G = new THREE.Group(), k = new Kit(), a = new Kit(); k.cyl('stone', COL.granite, .9, 1.05, .5, 0, 0, 0, 14); k.cyl('wood', COL.woodD, .16, .22, 5.4, 0, .5, 0, 10); G.add(k.build());
+  a.rod('wood', COL.woodL, .12, [0,1.4,0], [4.6,5.6,0]); a.rod('wood', COL.woodD, .03, [0,5.7,0], [4.6,5.6,0], 4); a.cyl('wood', COL.wood, .32, .32, .7, -.5, 1.1, 0, 12, PI/2); a.rod('wood', COL.woodD, .03, [-.5,1.5,0], [0,5.7,0], 4); a.add('metal', '#3a3a3a', new THREE.TorusGeometry(.18,.05,6,14), 4.6, 5.5, 0);
+  const arm = a.build(), q = new Kit(), r = new Kit(); q.cyl('wood', '#3b2a1c', .025, .025, 1, 0, -1, 0, 5); const rope = q.build(); rope.position.set(4.6,5.4,0); for (let i = 0; i < 4; i++) r.sph('cloth', ['#ded0a8','#e8dcb9'][i%2], .42, (i%2-.5)*.62, .1+(i > 1 ? .5 : 0), 0, 1.1, .7, .95); r.rod('wood', '#3b2a1c', .02, [-.5,.1,0], [0,1.1,0], 4); r.rod('wood', '#3b2a1c', .02, [.5,.1,0], [0,1.1,0], 4); const load = r.build(); load.position.set(4.6,1,0); arm.add(rope, load); G.add(arm);
+  G.userData.step = t => { const c = (t*.07)%1, s = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3-2*v); }, up = s(c/.18)-s((c-.42)/.16), sw = s((c-.2)/.2)-s((c-.7)/.25); arm.rotation.y = .25+sw*2.5; const y = .25+up*2.9+(sw > .9 && up < .5 ? .5 : 0); load.position.y = y; load.visible = c < .6; rope.scale.y = 5.4-y-1.1; }; return G;
+}
+// 剖開的樟腦蒸餾灶：由下而上為爐火、水鍋、木片蒸桶、冷凝桶；缺口朝 +z
+export function stillCutaway() {
+  const G = new THREE.Group(), k = new Kit(), A = PI*.30, L = PI*1.40, half = (kind, c, r0, r1, h, y, t) => { k.add(kind, c, new THREE.CylinderGeometry(r0, r1, h, 30, 1, true, A, L), 0, y+h/2, 0); k.add(kind, c, flip(new THREE.CylinderGeometry(r0-t, r1-t, h, 30, 1, true, A, L)), 0, y+h/2, 0); for (const e of [A, A+L]) k.add(kind, c, new THREE.BoxGeometry(t, h, .05), Math.sin(e)*((r0+r1)/2-t/2), y+h/2, Math.cos(e)*((r0+r1)/2-t/2), 0, e-PI/2); };
+  half('brick', COL.brick2, 1.35, 1.5, 1.15, 0, .28); half('wood', COL.woodL, .98, 1.12, 1.5, 1.45, .12); half('stone', '#8a5f48', .78, 1.0, 1.05, 3.0, .1);
+  k.cyl('metal', '#3a3a3a', 1.12, .7, .34, 0, 1.1, 0, 26); k.cyl('glow', '#6fb3cf', .98, .98, .04, 0, 1.4, 0, 26); for (let i = 0; i < 7; i++) k.rod('wood', COL.woodD, .09, [-.7+i*.22,.1,-.5], [-.5+i*.18,.16,.9]); for (let i = 0; i < 5; i++) k.add('glow', i%2 ? '#ffb03c' : '#ff6a2c', new THREE.ConeGeometry(.2,.62,7), -.5+i*.25, .5, .1+(i%2)*.25);
+  for (let i = 0; i < 120; i++) { const a = R(6.28), r = Math.sqrt(R())*.84; k.box('wood', ['#c69b6a','#b5875a','#d8b183'][i%3], .3, .05, .13, Math.sin(a)*r, 1.6+R(1.15), Math.cos(a)*r, a, R(.6), R(.6)); } for (let i = 0; i < 90; i++) { const a = A+R(L), y = R(.95); k.sph('plaster', '#fbfcfa', R(.085,.05), Math.sin(a)*(.84-y*.18), 3.05+y, Math.cos(a)*(.84-y*.18), 1, 1, 1, 0); } k.cyl('stone', '#8a5f48', .8, .8, .08, 0, 4.05, 0, 26);
+  G.add(k.build()); const geo = new THREE.SphereGeometry(.06, 6, 5), mat = new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: .75 }), P = Array.from({ length: 26 }, (_, i) => { const m = new THREE.Mesh(geo, mat); m.userData = [i/26, R(.62,-.62), R(.5,-.25)]; G.add(m); return m; }); G.userData.step = t => P.forEach(m => { const [o, x, z] = m.userData, q = (t*.16+o)%1; m.position.set(x*(1-q*.35)+Math.sin(t*2+o*20)*.05, 1.5+q*2.4, z*(1-q*.3)+.28); m.scale.setScalar(.6+q); }); return G;
+}
+const flip = g => { const i = g.index.array; for (let a = 0; a < i.length; a += 3) { const q = i[a]; i[a] = i[a+1]; i[a+1] = q; } const n = g.attributes.normal; for (let a = 0; a < n.count; a++) n.setXYZ(a, -n.getX(a), -n.getY(a), -n.getZ(a)); return g; };

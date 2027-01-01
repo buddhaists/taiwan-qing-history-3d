@@ -17,8 +17,11 @@ export const hush = () => { token++; S?.cancel(); };
 
 export class Narrator {
   constructor(h) { this.h = h; this.ch = 0; this.seg = 0; this.sen = 0; this.playing = false; this.tour = false; this.rate = +localStorage.qRate || 1; this.vname = localStorage.qVoice || ''; }
-  get c() { return CHAPTERS[this.ch]; }
-  load(i, play = false, tour = this.tour) { this.stopVoice(); this.ch = Math.max(0, Math.min(CHAPTERS.length-1, i)); this.seg = this.sen = 0; this.last = -1; this.tour = tour; this.h.chapter(this.ch); if (play) this.play(); else this.sync(); }
+  get c() { return this.story || CHAPTERS[this.ch]; }
+  // 觸發劇情：播放一段獨立的分鏡，結束後回到一般章節
+  playStory(s, k = 0) { this.stopVoice(); this.story = s; this.seg = k; this.sen = 0; this.last = -1; this.tour = false; this.h.story(s); this.play(); }
+  jump(k) { this.stopVoice(); this.seg = Math.max(0, Math.min(this.c.segs.length-1, k)); this.sen = 0; this.last = -1; this.play(); }
+  load(i, play = false, tour = this.tour) { this.stopVoice(); if (this.story) { this.story = null; this.h.story(null); } this.ch = Math.max(0, Math.min(CHAPTERS.length-1, i)); this.seg = this.sen = 0; this.last = -1; this.tour = tour; this.h.chapter(this.ch); if (play) this.play(); else this.sync(); }
   play() { this.playing = true; audio.duck(true); this.sync(); this.step(); }
   pause() { this.playing = false; this.stopVoice(); audio.duck(false); this.sync(); }
   stopVoice() { hush(); clearTimeout(this.tm); }
@@ -26,8 +29,8 @@ export class Narrator {
   setRate(r) { this.rate = r; localStorage.qRate = r; if (this.playing) { this.stopVoice(); this.step(); } }
   setVoice(n) { this.vname = n; localStorage.qVoice = n; if (this.playing) { this.stopVoice(); this.step(); } }
   step() {
-    const s = this.c.segs[this.seg], L = sentences(s.t); if (this.last !== this.seg) { this.last = this.seg; this.h.segment(this.ch, this.seg, s); } this.sync(); this.h.subtitle(L[this.sen]);
-    speak(L[this.sen], { rate: this.rate, voice: voices().find(v => v.name === this.vname), done: () => { if (!this.playing) return; if (++this.sen < L.length) return this.step(); this.sen = 0; if (++this.seg < this.c.segs.length) { this.tm = setTimeout(() => this.playing && this.step(), 450); return; } this.seg = 0; this.last = -1; if (this.tour && this.ch < CHAPTERS.length-1) { this.tm = setTimeout(() => this.playing && this.load(this.ch+1, true), 900); } else { const t = this.tour; this.tour = false; this.pause(); this.h.ended(t); } } });
+    const s = this.c.segs[this.seg], L = sentences(s.t); if (this.last !== this.seg) { this.last = this.seg; this.h.segment(this.c, this.seg, s); } this.sync(); this.h.subtitle(L[this.sen]);
+    speak(L[this.sen], { rate: this.rate, voice: voices().find(v => v.name === this.vname), done: () => { if (!this.playing) return; if (++this.sen < L.length) return this.step(); this.sen = 0; if (++this.seg < this.c.segs.length) { this.tm = setTimeout(() => this.playing && this.step(), 450); return; } this.seg = 0; this.last = -1; if (!this.story && this.tour && this.ch < CHAPTERS.length-1) { this.tm = setTimeout(() => this.playing && this.load(this.ch+1, true), 900); } else { const t = this.tour, st = this.story; this.tour = false; this.pause(); this.h.ended(t, st); } } });
   }
   sync() { const t = this.c.segs.map(s => s.t.length), a = t.reduce((x, y) => x+y, 0), L = sentences(this.c.segs[this.seg].t); let d = t.slice(0, this.seg).reduce((x, y) => x+y, 0); for (let i = 0; i < this.sen; i++) d += L[i].length; this.h.sync(this, d/a); }
 }
