@@ -123,7 +123,8 @@ addEventListener('resize', inset); document.addEventListener('visibilitychange',
 // 離線功能：在 3D 場景啟動前先註冊並檢查新版，避免持續算圖延誤更新（最多等 4 秒）
 const offline = async () => {
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
-  try { const r = await navigator.serviceWorker.register('./sw.js'); if (r.active) await Promise.race([r.update(), new Promise(q => setTimeout(q, 4000))]); } catch (e) { console.warn('離線功能未啟用', e); }
+  const ready = (async () => { const r = await navigator.serviceWorker.register('./sw.js'); if (r.active) await r.update(); })().catch(e => console.warn('離線功能未啟用', e));
+  await Promise.race([ready, new Promise(q => setTimeout(q, 4000))]);
 };
 (async () => {
   await offline();
