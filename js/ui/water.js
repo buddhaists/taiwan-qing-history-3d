@@ -69,5 +69,5 @@ export function createWaterUI({ world, nar, audio, toast, inset, mobile, closePa
     <h3>四座水圳比一比</h3><div class="scroll"><table class="wt"><tr><th></th>${IDS.map(i => `<th>${WATERS[i].n}</th>`).join('')}</tr>${[['推動者','who'],['年代','era'],['水源','src'],['地區','area'],['方式','kind'],['特色','feat']].map(([t, f]) => `<tr><th>${t}</th>${IDS.map(i => `<td>${WATERS[i][f]}</td>`).join('')}</tr>`).join('')}</table></div><p class="note">沙盤的地形、水路與聚落位置是教學示意，不是測繪成果。</p>`;
     b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => enter(x.dataset.w)); b.querySelector('[data-map]').onclick = () => showLayer('canal'); b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const q = WATERS[x.dataset.b], e = b.querySelector('[data-rv]'); e.hidden = false; e.innerHTML = `<h4>歷史成就卡：${q.n}</h4>${facts(q)}<p>${q.end}</p>`; e.scrollIntoView({ block:'nearest', behavior:'smooth' }); });
   }
-  return { enter, onStory, leave, seg, ended, panel, hotspot:i => { if (!G) nar.jump(i); }, quit, get game() { return !!G; }, badges };
+  return { enter, onStory, leave, drop:() => { hold(); G = null; w = null; }, seg, ended, panel, hotspot:i => { if (!G) nar.jump(i); }, quit, get game() { return !!G; }, badges };
 }

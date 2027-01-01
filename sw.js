@@ -1,10 +1,10 @@
 // 離線快取：修改任何檔案後，請把 VERSION 改成新的字串，使用者才會取得新版
-const VERSION = 'qing-taiwan-v4';
+const VERSION = 'qing-taiwan-v5';
 const FILES = [
   './', './index.html', './manifest.json', './css/style.css',
-  './js/main.js', './js/audio.js', './js/narrator.js', './js/ui/panels.js', './js/ui/port.js', './js/ui/water.js',
-  './js/data/chapters.js', './js/data/npcs.js', './js/data/learn.js', './js/data/port.js', './js/data/water.js',
-  './js/world/scene.js', './js/world/terrain.js', './js/world/kit.js', './js/world/builders.js', './js/world/figures.js', './js/world/zones.js', './js/world/trade.js', './js/world/water.js',
+  './js/main.js', './js/audio.js', './js/narrator.js', './js/ui/panels.js', './js/ui/port.js', './js/ui/water.js', './js/ui/harbor.js',
+  './js/data/chapters.js', './js/data/npcs.js', './js/data/learn.js', './js/data/port.js', './js/data/water.js', './js/data/harbor.js',
+  './js/world/scene.js', './js/world/terrain.js', './js/world/kit.js', './js/world/builders.js', './js/world/figures.js', './js/world/zones.js', './js/world/trade.js', './js/world/water.js', './js/world/harbor.js',
   './vendor/three.module.min.js', './vendor/three.core.js', './vendor/OrbitControls.js', './vendor/BufferGeometryUtils.js', './vendor/gsap.min.js', './vendor/Tone.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];

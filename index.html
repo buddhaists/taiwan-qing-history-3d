@@ -36,6 +36,7 @@
   <button data-p="chapters"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>章節</span></button>
   <button data-p="layers"><svg viewBox="0 0 24 24"><path d="m12 4 8 4.500-8 4.500-8-4.500zM4 12.500l8 4.500 8-4.500M4 16.500 12 21l8-4.500"/></svg><span>圖層</span></button>
   <button data-p="water"><svg viewBox="0 0 24 24"><path d="M4 9q4-4 8 0t8 0M4 14q4-4 8 0t8 0M4 19q4-4 8 0t8 0"/></svg><span>水利</span></button>
+  <button data-p="harbor"><svg viewBox="0 0 24 24"><path d="M3 20V10l9-5 9 5v10M3 10h18M8 20v-6h8v6M12 14v6"/></svg><span>港市</span></button>
   <button data-p="port"><svg viewBox="0 0 24 24"><path d="M4 15h16l-2.500 5h-11zM12 15V4M12 5l6 7h-6M9 8l-4 4h4"/></svg><span>開港</span></button>
   <button data-p="dash"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>儀表板</span></button>
   <button data-p="society"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.500"/><circle cx="6" cy="17" r="2.500"/><circle cx="18" cy="17" r="2.500"/><path d="m10.800 8.200-3.600 6.600M13.200 8.200l3.600 6.600M8.500 17h7"/></svg><span>社會</span></button>
@@ -63,6 +64,7 @@
       <div class="tl"><div id="ticks"></div><input id="year" type="range" min="1684" max="1895" step="1" value="1684" aria-label="歷史時間軸"></div>
       <output id="yOut">1684</output>
     </div>
+    <div id="hbctl"></div>
     <div class="labctl">
       <label><span><b>興建前</b><b>興建後</b></span><input id="cmp" type="range" min="0" max="100" value="100" aria-label="興建前後對比"></label>
       <label><span><b>枯水期</b><output id="lvlO">平水期</output><b>豐水期</b></span><input id="lvl" type="range" min="0" max="100" value="55" aria-label="溪水水位"></label>
@@ -79,7 +81,7 @@
   <div class="inner">
     <p class="k">國中歷史・108 課綱　第 5、6 課</p>
     <h2>清帝國時期的臺灣</h2>
-    <p class="s">走進 20 處 3D 地景與四座水利沙盤，和墾戶、郊商、茶商與傳教士對話，看兩百多年間土地、貿易與人群如何改變。</p>
+    <p class="s">走進 20 處 3D 地景、四座水利沙盤與三條老街，和墾戶、郊商、茶商與傳教士對話，看兩百多年間土地、貿易與人群如何改變。</p>
     <div id="load"><div><i></i></div><p>準備中</p></div>
     <div id="go" hidden><button id="goTour" class="pri">開始語音導覽</button><button id="goFree">自由探索</button></div>
     <p class="n">建議開啟喇叭。文獻中的「番」為歷史用語，本教材僅於說明史料名詞時使用。</p>
