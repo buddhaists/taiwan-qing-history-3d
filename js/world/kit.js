@@ -23,6 +23,7 @@ export function initMaterials() {
     const t = tex(canvas(256, 256, f)); SIZE[k] = s;
     MAT[k] = new THREE.MeshStandardMaterial({ vertexColors: true, map: t, bumpMap: t, bumpScale: k === 'tile' ? 2.4 : 1, roughness: k === 'tile' ? .78 : .92, side: ['tile','thatch'].includes(k) ? THREE.DoubleSide : THREE.FrontSide });
   }
+  MAT.brickS = MAT.brick; SIZE.brickS = .82; // 街景近看用的小尺寸磚縫
   MAT.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide });
   MAT.metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .45 });
   MAT.glow = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ff9a3c', emissiveIntensity: .75, roughness: .6 });
@@ -52,7 +53,7 @@ export class Kit {
   cyl(kind, color, rt, rb, h, x = 0, y = 0, z = 0, seg = 10, rx = 0, rz = 0) { return this.add(kind, color, new THREE.CylinderGeometry(rt,rb,h,seg), x, y+h/2, z, rx, 0, rz); }
   sph(kind, color, r, x, y, z, sx = 1, sy = 1, sz = 1, d = 1) { const g = new THREE.IcosahedronGeometry(r, d); g.scale(sx,sy,sz); g.computeVertexNormals(); return this.add(kind, color, g, x, y, z); }
   // 兩點之間的桿件
-  rod(kind, color, r, a, b, seg = 6) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r,r,d.length(),seg); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), d.clone().normalize())); const m = A.add(B).multiplyScalar(.5); return this.add(kind, color, g, m.x, m.y, m.z); }
+  rod(kind, color, r, a, b, seg = 6) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r,r,d.length(),seg), W = kind === 'wood'; if (W) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i)*.34+A.x*.31+A.z*.17, u.getY(i)*d.length()/1.8); } g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), d.clone().normalize())); const m = A.add(B).multiplyScalar(.5); return this.add(kind, color, g, m.x, m.y, m.z, 0, 0, 0, W); }
   build(shadow = true) { const G = new THREE.Group(); for (const [k, l] of Object.entries(this.b)) { const m = new THREE.Mesh(mergeGeometries(l), MAT[k]); m.castShadow = shadow; m.receiveShadow = true; G.add(m); } this.b = {}; return G; }
 }
 
