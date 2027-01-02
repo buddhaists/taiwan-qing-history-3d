@@ -1,12 +1,13 @@
 // 水利實境介面：水圳切換、熱點資訊卡、興建前後對比、水位控制、四項挑戰與徽章
 import { WATERS, BADGES, labStory } from '../data/water.js';
+import { speak, voices, hush } from '../narrator.js';
 const IDS = Object.keys(WATERS), $ = s => document.querySelector(s), RC = ['#f2c14e','#f08fb0','#b9a2ff'];
 const badges = new Set((() => { try { return JSON.parse(localStorage.qBadges || '[]'); } catch { return []; } })());
 const medal = on => `<svg class="medal${on ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><path class="rb" d="M15 26 10 45l9-4 5 6 5-6 9 4-5-19z"/><circle cx="24" cy="18" r="15"/><path class="wv" d="M14 16q5-5 10 0t10 0M14 22q5-5 10 0t10 0"/></svg>`;
 const facts = w => `<dl class="facts"><dt>推動者</dt><dd>${w.who}</dd><dt>年代</dt><dd>${w.era}</dd><dt>水源</dt><dd>${w.src}</dd><dt>灌溉地區</dt><dd>${w.area}</dd><dt>興建方式</dt><dd>${w.kind}</dd><dt>特色</dt><dd>${w.feat}</dd></dl>`;
 
 export function createWaterUI({ world, nar, audio, toast, inset, mobile, closePanel, home }) {
-  let w = null, k = 0, G = null, deal = false, busy = false, tw;
+  let w = null, k = 0, G = null, deal = false, busy = false, tw, R = null;
   const gsap = window.gsap, card = $('#card'), lab = () => world.lab;
   const view = (i, d = 2.6) => { const v = w.views[i], far = i%2 === 0 && innerWidth < innerHeight ? 1.25 : 1; world.flyTo(world.vec(v[3], v[4], v[5]), v[0], v[1], v[2]*far, d); };
   // --- 進入與離開 ---
@@ -14,10 +15,19 @@ export function createWaterUI({ world, nar, audio, toast, inset, mobile, closePa
     if (busy) return; busy = true; if (nar.playing) nar.pause(); closePanel(); const v = $('#veil'); v.hidden = false; v.querySelector('p').textContent = `正在建造${WATERS[id].n}的水利沙盤`; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
     try { const first = !world.lab; world.openLab(id); w = WATERS[id]; v.hidden = true; if (first && !localStorage.qLab) { localStorage.qLab = '1'; toast('拖曳可旋轉、縮放沙盤；下方可調整水位與興建前後'); } nar.playStory(labStory(id), seg); } catch (e) { console.error(e); world.closeLab(); document.body.classList.remove('lab'); w = null; toast('水利沙盤無法載入，請重新整理後再試'); } finally { v.hidden = true; busy = false; }
   }
-  function onStory(s) { w = WATERS[s.lab]; document.body.classList.add('lab'); G = null; document.body.classList.remove('game'); setLevel(.55); render(); }
-  function leave() { if (!world.lab) return; gsap.killTweensOf(tw || {}); G = null; w = null; document.body.classList.remove('lab', 'game'); $('#wipe').hidden = true; world.closeLab(); }
-  function seg(i) { k = i; deal = false; if (G) endGame(); const L = lab(); L.gate = null; L.track(i === 2); view(i, 3); if (i === 3) { setWipe(.97); wipeTo(.5, 2.6, 1.6); } else wipeTo(0, .8); render(); }
+  function onStory(s) { rideEnd(false); w = WATERS[s.lab]; document.body.classList.add('lab'); G = null; document.body.classList.remove('game'); setLevel(.55); render(); }
+  function leave() { rideEnd(false); if (!world.lab) return; gsap.killTweensOf(tw || {}); G = null; w = null; document.body.classList.remove('lab', 'game'); $('#wipe').hidden = true; world.closeLab(); }
+  function seg(i) { rideEnd(false); k = i; deal = false; if (G) endGame(); const L = lab(); L.gate = null; L.track(i === 2); view(i, 3); if (i === 3) { setWipe(.97); wipeTo(.5, 2.6, 1.6); } else wipeTo(0, .8); render(); }
   function ended() { card.classList.remove('min'); const f = card.querySelector('.fin'); if (f) { f.hidden = false; card.scrollTop = card.scrollHeight; } }
+  // --- 沿圳漂流：以第一人稱隨水前進，可暫停、轉頭看，再繼續 ---
+  const bar = document.createElement('div'); bar.id = 'ride'; bar.hidden = true; bar.innerHTML = '<button class="btn" data-p>暫停</button><div class="rp" aria-hidden="true"><i></i></div><button class="btn alt" data-e>結束漂流</button>'; document.body.append(bar); const sub = $('#sub');
+  function rideTo() { const s = lab().ride(R.u), c = world.controls; world.camera.position.copy(s.p); c.target.copy(s.f); bar.querySelector('i').style.width = R.u*100+'%'; let j = -1; w.walk.forEach((q, i) => { if (R.u >= q[0]) j = i; }); if (j !== R.j && j >= 0) { R.j = j; sub.hidden = false; sub.textContent = w.walk[j][1]; speak(w.walk[j][1], { rate:nar.rate, voice:voices().find(v => v.name === nar.vname) }); } }
+  function rideOn() { const L = lab(); R.on = true; bar.querySelector('[data-p]').textContent = '暫停'; world.fly?.kill(); R.t = world.fly = gsap.to(R, { u:1, duration:62*(1-R.u), ease:'none', onUpdate:() => R && lab() === L && rideTo(), onComplete:() => { world.fly = null; rideEnd(); } }); }
+  function rideStop() { if (!R) return; R.on = false; R.t?.kill(); if (world.fly === R.t) world.fly = null; bar.querySelector('[data-p]').textContent = '繼續'; }
+  function ride() { if (nar.playing) nar.pause(); closePanel(); hold(); wipeTo(0, .4); const L = lab(); L.track(false); L.gate = null; setLevel(.55); document.body.classList.add('riding'); bar.hidden = false; R = { u:0, j:-1, on:false }; world.camera.fov = innerWidth < innerHeight ? 66 : 54; world.camera.updateProjectionMatrix(); world.setInset(0, 0); rideOn(); toast('拖曳畫面可以停下來看看四周，按「繼續」再往前'); bar.querySelector('[data-p]').focus({ preventScroll:true }); }
+  function rideEnd(back = true) { if (!R) return; const r = R; R = null; r.t?.kill(); if (world.fly === r.t) world.fly = null; hush(); sub.hidden = true; bar.hidden = true; document.body.classList.remove('riding'); world.camera.fov = 42; world.camera.updateProjectionMatrix(); inset(); if (back && lab()) view(k, 2.6); }
+  bar.querySelector('[data-p]').onclick = () => { if (!R) return; if (R.on) { rideStop(); hush(); } else { R.j = -1; rideOn(); } }; bar.querySelector('[data-e]').onclick = () => rideEnd();
+  $('#gl').addEventListener('pointerdown', () => { if (R?.on) rideStop(); });
   // --- 對比與水位 ---
   function setWipe(v) { const L = lab(); if (!L) return; v = Math.max(0, Math.min(1, v)); if (v < .012) v = 0; if (v > .988) v = 1; L.wipe = v; const e = $('#wipe'), on = v > 0 && v < 1 && !G; e.hidden = !on; e.style.left = v*100+'%'; e.querySelector('button').setAttribute('aria-valuenow', Math.round(v*100)); $('#cmp').value = Math.round((1-v)*100); }
   function wipeTo(v, d = 1, delay = 0) { gsap.killTweensOf(tw || {}); tw = { v:lab().wipe }; gsap.to(tw, { v, duration:d, delay, ease:'power1.inOut', onUpdate:() => setWipe(tw.v) }); }
@@ -36,14 +46,14 @@ export function createWaterUI({ world, nar, audio, toast, inset, mobile, closePa
     <h3 class="ct">${c[0]}</h3><ul class="pts">${c[1].map(t => `<li>${t}</li>`).join('')}</ul>${k === 0 ? facts(w) : ''}
     ${k === 1 && w.contract ? `<button class="btn alt wide" data-deal aria-expanded="${deal}">${deal ? '收起契約面板' : '打開契約面板'}</button><div class="deal" ${deal ? '' : 'hidden'}><h4>${w.contract.t}</h4><table>${w.contract.rows.map((r, i) => `<tr>${r.map((q, j) => i && j ? `<td>${q}</td>` : `<th>${q}</th>`).join('')}</tr>`).join('')}</table><p class="note">${w.contract.note}</p></div>` : ''}
     ${k === 2 ? `<button class="btn wide" data-track aria-pressed="${!!lab()?.trackOn}">${lab()?.trackOn ? '關閉光軌' : w.id === 'babao' ? '點亮八堡分流' : `開啟${w.n.replace(/圳$/, '')}水路`}</button>` : ''}
-    <p class="sea" aria-live="polite"></p><div class="fin" hidden><p class="exp">${w.end}</p></div>
+    <button class="btn wide" data-ride>沿著圳水漂流一趟</button><p class="sea" aria-live="polite"></p><details class="omap"><summary>古地圖與考據</summary><ul>${w.maps.map(m => `<li><a href="${m.u}" target="_blank" rel="noopener">${m.t}</a><span>${m.y}</span><p>${m.d}</p></li>`).join('')}</ul><p class="note">沙盤的河道形態、圳頭位置與圳路方向參考古地圖，距離經過壓縮。</p></details><div class="fin" hidden><p class="exp">${w.end}</p></div>
     <div class="btns"><button class="btn gold" data-game>${badges.has(w.id) ? '再玩一次' : '挑戰'}：${w.game.t}</button></div>`; wire(); inset();
-    card.querySelectorAll('[data-k]').forEach(b => b.onclick = () => nar.jump(+b.dataset.k)); card.querySelector('[data-game]').onclick = startGame; const d = card.querySelector('[data-deal]'), t = card.querySelector('[data-track]');
+    card.querySelectorAll('[data-k]').forEach(b => b.onclick = () => nar.jump(+b.dataset.k)); card.querySelector('[data-game]').onclick = startGame; card.querySelector('[data-ride]').onclick = ride; const d = card.querySelector('[data-deal]'), t = card.querySelector('[data-track]');
     if (d) d.onclick = () => { deal = !deal; card.querySelector('.deal').hidden = !deal; d.textContent = deal ? '收起契約面板' : '打開契約面板'; d.setAttribute('aria-expanded', deal); }; if (t) t.onclick = () => { lab().track(!lab().trackOn); t.textContent = lab().trackOn ? '關閉光軌' : w.id === 'babao' ? '點亮八堡分流' : `開啟${w.n.replace(/圳$/, '')}水路`; t.setAttribute('aria-pressed', !!lab().trackOn); };
     setLevel(lab().level); card.querySelectorAll('.stp-l button').forEach((b, i) => b.setAttribute('aria-current', String(i === k))); card.querySelector('.nowstep').textContent = w.steps[k];
   }
   // --- 挑戰 ---
-  function startGame() { if (nar.playing) nar.pause(); closePanel(); G = { i:0, miss:0 }; document.body.classList.add('game'); card.classList.remove('min'); hold(); lab().track(false); lab().gate = 0; setLevel(.55); setWipe(1); step(); }
+  function startGame() { rideEnd(false); if (nar.playing) nar.pause(); closePanel(); G = { i:0, miss:0 }; document.body.classList.add('game'); card.classList.remove('min'); hold(); lab().track(false); lab().gate = 0; setLevel(.55); setWipe(1); step(); }
   function endGame() { G = null; document.body.classList.remove('game'); const L = lab(); L.showRoutes(null); L.gate = null; if (w.id === 'babao') L.setAngle(42); }
   function quit(play) { endGame(); nar.jump(0); if (play !== true) nar.pause(); }
   const verdict = (ok, t) => { const e = card.querySelector('.ex'); audio.ding(ok); if (!ok) G.miss++; const last = G.i === w.game.steps.length-1; e.innerHTML = `<p class="exp ${ok ? 'good' : 'bad'}"><b>${ok ? '成功。' : '再想想。'}</b>${t}</p>${ok ? `<div class="btns"><button class="btn" data-go>${last ? '引水灌溉' : '下一步'}</button></div>` : ''}`; if (ok) { card.querySelectorAll('.act button,.act input').forEach(b => b.disabled = true); e.querySelector('[data-go]').onclick = () => { G.i++; last ? win() : step(); }; } card.scrollTo({ top:card.scrollHeight, behavior:'smooth' }); };
@@ -66,8 +76,8 @@ export function createWaterUI({ world, nar, audio, toast, inset, mobile, closePa
   function panel(b, { showLayer }) {
     b.innerHTML = `<p class="note" style="margin-bottom:12px">選擇一座水圳，走進 3D 水利沙盤。可以調整水位、比較興建前後，再完成挑戰。</p><div class="wgrid">${IDS.map(i => { const q = WATERS[i]; return `<button data-w="${i}" style="--c:${q.c}"><b>${q.n}</b><span>${q.area}</span><span>${q.era}</span><em>${q.feat}</em></button>`; }).join('')}</div><button class="btn alt wide" data-map>在全臺地圖上看四座水圳</button>
     <h3>水利徽章（${badges.size}／4）</h3><div class="bdg">${IDS.map(i => `<button data-b="${i}" ${badges.has(i) ? '' : 'disabled'}>${medal(badges.has(i))}<b>${BADGES[i]}</b><span>${badges.has(i) ? '看歷史成就卡' : WATERS[i].n+'挑戰'}</span></button>`).join('')}</div><div class="src" data-rv hidden></div>
-    <h3>四座水圳比一比</h3><div class="scroll"><table class="wt"><tr><th></th>${IDS.map(i => `<th>${WATERS[i].n}</th>`).join('')}</tr>${[['推動者','who'],['年代','era'],['水源','src'],['地區','area'],['方式','kind'],['特色','feat']].map(([t, f]) => `<tr><th>${t}</th>${IDS.map(i => `<td>${WATERS[i][f]}</td>`).join('')}</tr>`).join('')}</table></div><p class="note">沙盤的地形、水路與聚落位置是教學示意，不是測繪成果。</p>`;
+    <h3>四座水圳比一比</h3><div class="scroll"><table class="wt"><tr><th></th>${IDS.map(i => `<th>${WATERS[i].n}</th>`).join('')}</tr>${[['推動者','who'],['年代','era'],['水源','src'],['地區','area'],['方式','kind'],['特色','feat']].map(([t, f]) => `<tr><th>${t}</th>${IDS.map(i => `<td>${WATERS[i][f]}</td>`).join('')}</tr>`).join('')}</table></div><p class="note">沙盤的河道、圳頭與圳路方向參考 1904 年《臺灣堡圖》，距離經過壓縮，不是測繪成果。</p>`;
     b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => enter(x.dataset.w)); b.querySelector('[data-map]').onclick = () => showLayer('canal'); b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const q = WATERS[x.dataset.b], e = b.querySelector('[data-rv]'); e.hidden = false; e.innerHTML = `<h4>歷史成就卡：${q.n}</h4>${facts(q)}<p>${q.end}</p>`; e.scrollIntoView({ block:'nearest', behavior:'smooth' }); });
   }
-  return { enter, onStory, leave, drop:() => { hold(); G = null; w = null; }, seg, ended, panel, hotspot:i => { if (!G) nar.jump(i); }, quit, get game() { return !!G; }, badges };
+  return { enter, onStory, leave, drop:() => { rideEnd(false); hold(); G = null; w = null; }, seg, ended, panel, hotspot:i => { if (!G) nar.jump(i); }, quit, get game() { return !!G; }, badges };
 }

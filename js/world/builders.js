@@ -208,9 +208,28 @@ export function waterwheel(r = 1.9) {
   for (let i = 0; i < 14; i++) { const a = i/14*PI*2, c = Math.cos(a), s = Math.sin(a); if (i%2 === 0) for (const z of [-.42,.42]) k.rod('wood', COL.woodL, .045, [0,0,z], [c*r,s*r,z]); k.add('wood', '#8a6540', new THREE.BoxGeometry(.55, .05, .84), c*r, s*r, 0, 0, 0, a); k.add('wood', '#b59a5c', new THREE.CylinderGeometry(.1,.1,.6,7), c*r*1.02, s*r*1.02, .5, PI/2-.25, 0, 0); }
   k.add('wood', COL.woodD, new THREE.CylinderGeometry(.12,.12,1.9,8), 0, 0, 0, PI/2); return k.build();
 }
-export function gabion() { // 籠仔笱
-  const k = new Kit(), h = 1.9; for (let i = 0; i < 12; i++) { const a = i/12*PI*2; k.rod('wood', i%2 ? '#b39b58' : '#9c8446', .035, [Math.cos(a)*.85,0,Math.sin(a)*.85], [Math.cos(a)*.16,h,Math.sin(a)*.16], 4); }
-  for (let j = 0; j < 6; j++) { const t = j/6; k.add('wood', '#a88f50', new THREE.TorusGeometry(.85-.69*t, .035, 4, 18), 0, t*h+.06, 0, PI/2); } for (let i = 0; i < 26; i++) { const t = R(.75), r = (.68-.6*t)*Math.sqrt(R()), a = R(6.28); k.sph('stone', i%2 ? '#8b8b84' : '#a19e94', R(.25,.15), Math.cos(a)*r, t*h+.12, Math.sin(a)*r, 1, .8, 1, 0); } return k;
+export function snakeCage(L = 4) { // 竹蛇籠：竹篾編成長筒，內裝溪石
+  const k = new Kit(), r = .42; for (let i = 0; i < 9; i++) { const a = i/9*PI*2, y = Math.sin(a)*r+r, z = Math.cos(a)*r; k.rod('wood', i%2 ? '#b39b58' : '#9c8446', .03, [-L/2,y,z], [L/2,y,z], 4); }
+  for (let j = 0; j <= 8; j++) k.add('wood', '#a88f50', new THREE.TorusGeometry(r, .03, 4, 14), -L/2+j/8*L, r, 0, 0, PI/2); for (let i = 0; i < 34; i++) k.sph('stone', i%2 ? '#8b8b84' : '#a19e94', R(.26,.16), R(L/2-.15,-L/2+.15), r+R(.16,-.2), R(.18,-.18), 1, .8, 1, 0); return k;
+}
+export function sluice(k, n = 5, gw = 1.05) { // 曹公圳五孔水門：磚砌圓拱，迎水面有船形座墩
+  const tot = n*gw, H = 2.15, D = 1.1, s = new THREE.Shape(); s.moveTo(-tot/2-.5, -.7); s.lineTo(tot/2+.5, -.7); s.lineTo(tot/2+.5, H); s.lineTo(-tot/2-.5, H); s.closePath(); const r = gw/2-.17;
+  for (let i = 0; i < n; i++) { const x = -tot/2+(i+.5)*gw, p = new THREE.Path(); p.moveTo(x-r, -.6); p.lineTo(x-r, 1.05); p.absarc(x, 1.05, r, PI, 0, true); p.lineTo(x+r, -.6); p.closePath(); s.holes.push(p); for (const z of [-D/2-.02,D/2+.02]) k.add('brick', '#8f3f2c', new THREE.TorusGeometry(r+.06, .06, 5, 12, PI), x, 1.05, z); }
+  const g = new THREE.ExtrudeGeometry(s, { depth:D, bevelEnabled:false, curveSegments:8 }); k.add('brick', COL.brick2, g, 0, 0, -D/2);
+  for (let i = 0; i <= n; i++) { const q = new THREE.CylinderGeometry(.24, .3, 1.5, 3).rotateY(PI); q.scale(.72, 1, 1.7); q.computeVertexNormals(); k.add('brick', COL.brick, q, -tot/2+i*gw, .05, -D/2-.3); k.box('stone', COL.granite, .34, .1, .8, -tot/2+i*gw, .8, -D/2-.26); }
+  k.box('stone', COL.granite, tot+1.2, .16, D+.3, 0, H, 0); for (const z of [-D/2-.05,D/2+.05]) k.box('brick', COL.brick, tot+1.1, .22, .14, 0, H+.16, z);
+  for (let i = 0; i <= n; i++) k.box('wood', COL.woodD, .09, 1.3, .09, -tot/2+i*gw, H+.16, -D/2+.05); k.rod('wood', COL.woodL, .07, [-tot/2-.1,H+1.45,-D/2+.05], [tot/2+.1,H+1.45,-D/2+.05]);
+}
+export function bian(k, w = 1.1) { // 汴：木樁與閘板構成的分水設施
+  for (const s of [-1,1]) { k.cyl('wood', COL.woodD, .09, .11, 1.9, s*(w/2+.1), -.5, 0, 7); for (let i = 0; i < 3; i++) k.sph('stone', i%2 ? '#8b8b84' : '#a19e94', .3, s*(w/2+.42), .12+i*.13, -.35+i*.35, 1, .8, 1, 0); }
+  k.box('wood', '#8a6540', w+.1, .5, .07, 0, -.02, 0); k.box('wood', COL.wood, w+.6, .1, .14, 0, 1.25, 0); k.box('wood', COL.woodD, .07, 1.1, .07, 0, .3, .06); k.box('wood', COL.woodL, w+.9, .07, .36, 0, .66, .32);
+}
+export function footbridge(k, L = 4) { // 竹木便橋
+  for (let i = -2; i <= 2; i++) k.cyl('wood', BAM[(i+2)%3], .08, .08, L, i*.17, .68-L/2, 0, 6, PI/2); for (const e of [-1,1]) { k.box('wood', COL.woodD, 1.2, .14, .2, 0, .5, e*(L/2-.35)); for (const s of [-1,1]) k.cyl('wood', COL.wood, .05, .05, 1, s*.48, .5, e*(L/2-.5), 5); } k.rod('wood', BAM[1], .035, [.48,1.42,-L/2+.5], [.48,1.42,L/2-.5], 5);
+}
+export function gabion() { // 籠仔笱（石笱）：頭寬尾狹，狀如倒筍
+  const k = new Kit(), h = 2.5; for (let i = 0; i < 12; i++) { const a = i/12*PI*2; k.rod('wood', i%2 ? '#b39b58' : '#9c8446', .035, [Math.cos(a)*.85,0,Math.sin(a)*.85], [Math.cos(a)*.16,h,Math.sin(a)*.16], 4); }
+  for (let j = 0; j < 6; j++) { const t = j/6; k.add('wood', '#a88f50', new THREE.TorusGeometry(.85-.69*t, .035, 3, 12), 0, t*h+.06, 0, PI/2); } for (let i = 0; i < 26; i++) { const t = R(.75), r = (.68-.6*t)*Math.sqrt(R()), a = R(6.28); k.sph('stone', i%2 ? '#8b8b84' : '#a19e94', R(.25,.15), Math.cos(a)*r, t*h+.12, Math.sin(a)*r, 1, .8, 1, 0); } return k;
 }
 // --- 船 ---
 function hull(L, B, H, sheer, color, k, kind = 'wood') {
