@@ -1,4 +1,4 @@
-// 平埔族群服飾：依「地點＋年代」設計，考據對照表見 README「平埔族服飾考據」
+// 平埔族群與泰雅族服飾：依「地點＋年代」設計，考據對照表見 README「平埔族服飾考據」
 // 看得出差別的三個時期：十八世紀前期（岸裡社）、乾隆中期（薙髮令後）、十九世紀（埔里）
 import * as THREE from 'three';
 import { Kit } from './kit.js';
@@ -27,6 +27,12 @@ export const ATTIRE = {
   puliLate:   { pp:1, top:'han', topC:'#3d5a6e', low:'pants', hair:'wrap', beads:1, bangle:1 },
   puliElder:  { pp:1, top:'han', topC:'#33405a', low:'tube', hair:'wrap', beads:2, bangle:1, old:1 },
   puliRiteF:  { pp:1, top:'ritual', low:'apron', hair:'rite', beads:2, bangle:1 },
+  // 1877 年前後，北部山區泰雅族（參考大嵙崁群）。額紋幼年即刺；頤紋、頰紋須成年並具資格，所以青年瓦旦只有額紋
+  atayalYouth: { at:1, chest:1, coat:1, knife:1, ear:1, shell:1, brow:1 },
+  atayalGuard: { at:1, chest:1, coat:1, knife:1, ear:1, cap:1, brow:1, chin:1 },
+  atayalElder: { at:1, chest:1, cape:1, ear:1, shell:1, brow:1, chin:1, old:1 },
+  atayalWoman: { at:1, woman:1, cape:1, ear:1, brow:1, cheek:1 },
+  atayalWeaver:{ at:1, woman:1, ear:1, brow:1, cheek:1 },
   puliRiteM:  { pp:1, top:'ritual', low:'apron', man:1, hair:'queue', beads:2 }
 };
 
@@ -34,7 +40,36 @@ export const ATTIRE = {
 function ring(k, c, r, y, n, s, turn = PI/4, off = 0) { for (let i = 0; i < n; i++) { const a = (i+off)/n*PI*2, g = new THREE.BoxGeometry(s, s, .012); g.rotateZ(turn); k.add('cloth', c, g, Math.sin(a)*r, y, Math.cos(a)*r, 0, a, 0); } }
 const torus = (k, kind, c, R, r, x, y, z, rx = PI/2, n = 20) => k.add(kind, c, new THREE.TorusGeometry(R, r, 6, n), x, y, z, rx);
 
+// 泰雅族：方衣系統。男子胸兜、無袖長衣、遮陰布；女子對襟短衣、片裙、護腳布、纏頭布；披肩男女通用
+function atayalFigure(l) {
+  const G = new THREE.Group(), k = new Kit(), W = l.woman, DYE = '#22344f', HEMP = '#e2d8c0';
+  const shell = (c, r1, r0, y0, y1, a, b) => k.add('cloth', c, new THREE.CylinderGeometry(r1, r0, y1-y0, 22, 1, true, a, b), 0, (y0+y1)/2, 0);
+  k.cyl('cloth', SKIN, .195, .2, .66, 0, .76, 0, 16); k.sph('cloth', l.coat || W ? HEMP : SKIN, .215, 0, 1.4, 0, 1.08, .5, .8, 2); k.cyl('cloth', SKIN, .075, .09, .14, 0, 1.47, 0, 10);
+  if (l.chest) { shell(HEMP, .21, .214, 1, 1.38, -.62, 1.24); for (const [y, h, c] of [[1.29,.035,RED],[1.2,.05,RED],[1.13,.02,DYE],[1.04,.045,RED]]) shell(c, .2145, .2155, y, y+h, -.62, 1.24); for (let i = 0; i < 7; i++) { const a = (i-3)*.18, g = new THREE.BoxGeometry(.028,.028,.008); g.rotateZ(PI/4); k.add('cloth', WHITE, g, Math.sin(a)*.219, 1.225, Math.cos(a)*.219, 0, a, 0); } for (const s of [-1,1]) k.rod('cloth', RED, .01, [s*.12,1.38,.175], [s*.08,1.49,.03], 5); }
+  if (l.coat) { const a = .66, b = PI*2-1.32; shell(HEMP, .228, .31, .56, 1.42, a, b); for (const [y, h, c] of [[.58,.03,DYE],[.64,.07,RED],[.74,.02,DYE],[.79,.07,RED],[.89,.02,DYE],[1.2,.06,RED]]) { const r = q => .228+(1.42-q)/.86*.082+.004; shell(c, r(y+h), r(y), y, y+h, a, b); } for (let i = 0; i < 15; i++) { const t = a+.15+i/14*(b-.3), g = new THREE.BoxGeometry(.034,.034,.008); g.rotateZ(PI/4); k.add('cloth', WHITE, g, Math.sin(t)*.302, .675, Math.cos(t)*.302, 0, t, 0); } for (const s of [-1,1]) k.rod('cloth', DYE, .012, [s*Math.sin(a)*.232,1.41,Math.cos(a)*.232], [s*Math.sin(a)*.314,.56,Math.cos(a)*.314], 5); }
+  if (!W) { k.cyl('cloth', BLACK, .207, .212, .09, 0, .78, 0, 16); k.box('cloth', BLACK, .2, .34, .02, 0, .47, .2, 0, -.03); k.box('cloth', RED, .2, .03, .022, 0, .5, .202, 0, -.03); } // 遮陰布
+  else { shell(HEMP, .215, .25, .9, 1.42, .1, PI*2-.2); shell(RED, .252, .254, .91, .96, .1, PI*2-.2); shell(DYE, .248, .25, .98, 1, .1, PI*2-.2); shell(DYE, .213, .248, .9, 1.42, -.13, .26); k.cyl('cloth', DYE, .225, .29, .56, 0, .34, 0, 18); for (const [y, c] of [[.37,RED],[.45,HEMP],[.52,RED]]) { const r = .225+(.9-y)/.56*.065+.003; k.cyl('cloth', c, r-.002, r, .025, 0, y, 0, 18); } k.cyl('cloth', RED, .232, .234, .04, 0, .86, 0, 18); }
+  if (l.cape) { const a = .75, b = PI*1.45, r = q => .262+(1.44-q)/.9*.11; shell(HEMP, r(1.44), r(.54), .54, 1.44, a, b); for (const [y, h, c] of [[1.28,.09,RED],[1.24,.02,DYE],[1.39,.02,DYE],[1.02,.025,RED],[.86,.025,DYE],[.7,.025,RED],[.56,.03,DYE]]) shell(c, r(y+h)+.004, r(y)+.004, y, y+h, a, b); for (let i = 0; i < 14; i++) { const t = a+.15+i/13*(b-.3), g = new THREE.BoxGeometry(.036,.036,.008); g.rotateZ(PI/4); k.add('cloth', WHITE, g, Math.sin(t)*(r(1.325)+.008), 1.325, Math.cos(t)*(r(1.325)+.008), 0, t, 0); } k.rod('cloth', HEMP, .03, [Math.sin(a)*.262,1.4,Math.cos(a)*.262], [-.2,1.44,.1], 6); k.sph('cloth', RED, .04, .02, 1.415, .225); } // 披肩在胸前打結
+  if (l.knife) { k.rod('cloth', RED, .014, [.2,.9,.14], [-.2,.84,.14], 5); k.box('wood', '#6b4526', .05, .46, .09, .3, .5, .06, 0, .3); k.box('wood', '#3a2616', .04, .17, .05, .3, .94, .2, 0, .3); } // 左腰佩刀
+  if (l.shell) for (let i = 0; i < 9; i++) { const a = (i-4)*.27; k.box('cloth', SHELL, .034, .05, .012, Math.sin(a)*.15, 1.405-Math.cos(a)*.05, .07+Math.cos(a)*.15, a); }
+  const H = new THREE.Group(), h = new Kit(), hc = l.old ? '#8f8b86' : HAIR, INK = '#2b3a45', zf = (x, y) => .1715*Math.sqrt(Math.max(.02, 1-(x/.161)**2-((y-.14)/.196)**2))+.003; h.sph('cloth', SKIN, .175, 0, .14, 0, .92, 1.12, .98, 2); h.sph('cloth', SKIN, .035, 0, .13, .17, .8, 1, 1);
+  for (const s of [-1,1]) { h.sph('cloth', '#1a1512', .02, s*.065, .17, .158); h.sph('cloth', SKIN, .04, s*.165, .14, 0, .5, 1, .8); h.box('cloth', hc, .06, .012, .02, s*.065, .205, .16); if (l.ear) { h.cyl('wood', '#c9a95c', .018, .018, .12, s*.18, .06, .0, 8, 0, PI/2); h.cyl('cloth', RED, .021, .021, .03, s*.18, .06, .055, 8, 0, PI/2); } } // 竹耳管
+  h.box('cloth', '#8e4f42', .07, .014, .02, 0, .05, .155);
+  if (l.brow) for (let i = 0; i < 4; i++) { const y = .222+i*.013; h.box('cloth', INK, .03, .007, .006, 0, y, zf(0, y)); }
+  if (l.chin) for (let i = 0; i < 3; i++) { const y = -.005+i*.013; h.box('cloth', INK, .028, .007, .006, 0, y, zf(0, y)); }
+  if (l.cheek) for (const s of [-1,1]) for (const o of [0,.017,.034]) { let p = null; for (let i = 0; i <= 7; i++) { const t = i/7, x = s*(.148-.108*t), y = .118-.085*t*t-.012*t+o*.8-.015, q = [x, y, zf(x, y)]; if (p) h.rod('cloth', INK, .005, p, q, 4); p = q; } }
+  h.sph('cloth', hc, .183, 0, .185, -.04, .98, 1, .95, 2); h.sph('cloth', hc, .065, 0, .1, -.215, 1, 1.2, .8, 1); if (!W) { h.cyl('cloth', RED, .07, .07, .02, 0, .1, -.19, 10, PI/2); h.rod('cloth', hc, .03, [0,.06,-.22], [0,-.1,-.22], 6); }
+  if (l.cap) { h.sph('thatch', '#9a7440', .2, 0, .225, -.025, 1, .82, 1, 2); for (let i = 0; i < 4; i++) torus(h, 'wood', i%2 ? '#7d5a2d' : '#b18a4e', .198-i*i*.014, .011, 0, .225+i*.042, -.025); } // 藤帽
+  if (W) { for (const [y, c] of [[.25,DYE],[.275,HEMP],[.3,DYE]]) torus(h, 'cloth', c, .172, .022, 0, y, -.03, PI/2-.14, 22); h.sph('cloth', DYE, .05, .06, .24, -.2, 1, .8, .8, 1); } // 纏頭布
+  H.add(...h.build().children); H.position.y = 1.56; G.add(k.build(), H);
+  const limb = (x, y, f) => { const q = new Kit(); f(q); const g = q.build(); g.position.set(x,y,0); G.add(g); return g; };
+  const arm = s => limb(s*.26, 1.38, q => { q.cyl('cloth', W ? HEMP : SKIN, .065, W ? .075 : .056, .36, 0, -.36, 0, 10); q.cyl('cloth', W ? HEMP : SKIN, .056, W ? .072 : .046, .26, 0, -.58, .01, 10); q.sph('cloth', SKIN, .052, 0, -.64, .02); if (W) for (const y of [-.57,-.5,-.43]) q.cyl('cloth', y === -.5 ? DYE : RED, .072, .075, .03, 0, y, .008, 10); else if (l.coat) q.cyl('cloth', RED, .078, .08, .025, 0, -.06, 0, 12); });
+  const leg = s => limb(s*.11, .55, q => { q.cyl('cloth', SKIN, .085, .055, .5, 0, -.5, 0, 10); if (W) { q.cyl('cloth', HEMP, .09, .072, .28, 0, -.49, 0, 12); for (const y of [-.47,-.27]) q.cyl('cloth', RED, .088, .088, .025, 0, y, 0, 12); } q.box('cloth', SKIN, .1, .06, .23, 0, -.55, .05); });
+  G.userData = { arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)], head: H, ph: Math.random()*6 }; return G;
+}
+
 export function pingpuFigure(l) {
+  if (l.at) return atayalFigure(l);
   const G = new THREE.Group(), k = new Kit(), T = l.top, tc = l.topC || RAMIE, tube = l.low === 'tube', wrapLeg = tube || (l.low === 'apron' && !l.man), han = T === 'han' || T === 'gown';
   // 上身：膚色軀幹在內，衣服套在外
   k.cyl('cloth', SKIN, .195, .2, .66, 0, .76, 0, 16); k.sph('cloth', T === 'bare' ? SKIN : T === 'gown' ? '#2a3547' : tc, .215, 0, 1.4, 0, 1.08, .5, .8, 2); k.cyl('cloth', SKIN, .075, .09, .14, 0, 1.47, 0, 10);

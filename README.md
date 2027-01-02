@@ -145,6 +145,39 @@
 
 資料連結收錄在 `js/data/water.js` 的 `maps` 欄位，也顯示在說明卡中。
 
+## 山區部落考據
+
+「山區部落」場景參考北部泰雅族大嵙崁群設計，不能代表所有山區原住民族。
+
+| 項目 | 設計 | 依據 |
+|---|---|---|
+| 男子服飾 | 胸兜、無袖長衣、遮陰布、左腰佩刀；頭髮束於腦後，戴耳管、貝片頸飾；守望者戴藤帽 | 臺灣原住民族事典「泰雅族服飾」；臺史博 2001.008.1456 |
+| 女子服飾 | 對襟短上衣、片裙、護腳布、纏頭布、披肩 | 原住民族委員會；國家文化記憶庫（大嵙崁群照片） |
+| 紋面 | 青年瓦旦只有額紋；年長男子有額紋與頤紋；成年女子有額紋與頰紋 | 臺灣原住民族事典「刺青」；臺史博 2003.012.0020 |
+| 家屋 | 竹壁竹頂、積薪木壁茅頂兩式並存，正門開在前簷正中 | 臺灣原住民族事典「泰雅族傳統住屋」「太魯閣族傳統住屋」所引森丑之助統計 |
+| 穀倉 | 九柱架高、竹壁竹頂、圓形防鼠板 | 千千岩助太郎 1939 年大溪郡ウラオ社穀倉資料；原住民族文化園區 |
+| 望樓 | 多根圓木架起，上方有窄迴廊 | 原住民族文化園區；臺北市政府原住民族知識網頁 |
+
+已移除原本的羽毛頭飾，因為查閱的資料中沒有找到依據。
+
+屬於推估的部分：
+
+- 圖像與測繪多出自 1896 年以後，用在 1877 年是往前推估。
+- 大嵙崁群女子較早改穿漢式上衣，但查不到確切年代，場景採用傳統上衣。
+- 1874 年起出現的開路清軍是「開山撫番」的示意，不代表大嵙崁地區當年的特定事件。
+- 貝珠衣屬於特殊身分者的禮服，因此沒有用在這些人物身上。
+
+主要來源：
+
+- <https://aborgpedia.alcd.center/detail?id=10045&search=&cat=0&race=4&writer=>
+- <https://aborgpedia.alcd.center/detail?cat=0&id=10059&race=0&search=&writer=>
+- <https://aborgpedia.alcd.center/detail?cat=23&id=11627&race=0&search=&writer=>
+- <https://www.tacp.gov.tw/cultural-park/introduction/21>
+- <https://knowlegde.gov.taipei/News_Content.aspx?n=E2774B2FD4A88AD0&sms=D8939B9274D1E899&s=E615ECBD32194268>
+- <https://aborgpedia.alcd.center/detail?cat=0&id=10070&race=14&search=&writer=>
+- <https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=732236>
+- <https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=624738>
+
 ## 操作說明
 
 | 操作 | 滑鼠／鍵盤 | 觸控 |
